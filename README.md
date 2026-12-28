@@ -1,67 +1,79 @@
 # MAVO — Bangladesh Multi-Vendor Marketplace
 
-> Working project name: **MAVO** (brand name is provisional and can be replaced before public launch).
-> Tagline draft: **Made for Bangladesh.**
+> **MAVO — Made for Bangladesh.**
 
-A Bangladesh-first multi-vendor marketplace where independent sellers can create stores and sell products to buyers.
+MAVO is being built as one marketplace across a responsive website and a native Android app, backed by one shared Supabase/PostgreSQL platform.
 
-## Product goals
+## Platforms and stack
 
-- Bangla and English user experience.
-- BDT (৳), Bangladesh addresses, and Asia/Dhaka timezone.
-- Buyer, seller, and administrator roles with server-enforced permissions.
-- Product discovery, seller stores, cart, checkout, orders, messaging, notifications, and moderation.
-- Mobile-first responsive web application, prepared for a later Android/Play Store release.
+- **Website:** React, TypeScript, Vite.
+- **Android:** Kotlin, Jetpack Compose, Android Gradle Plugin.
+- **Shared backend:** Supabase Auth (Google OAuth), PostgreSQL, Row Level Security, Storage, Realtime, and Edge Functions.
+- **Market:** Bangladesh only at launch; BDT (৳), Bangla + English, Asia/Dhaka.
+- **Android application ID:** `com.mavo.marketplace`.
 
-## Proposed technology
+Both clients must use the same user identities, stores, products, orders, payments, conversations, and notifications. Do not implement a separate Android-only data store.
 
-- React + TypeScript + Vite
-- Tailwind CSS
-- Supabase: PostgreSQL, Google OAuth, Storage, Realtime, and Edge Functions
-- Server-side payment integrations; never expose secret keys in browser code
+## Marketplace requirements
 
-Final provider configuration and credentials must be supplied by the project owner. Do not commit secrets, service-role keys, OAuth client secrets, or payment credentials.
+- Buyer, Seller, and Admin roles; admin access is granted privately, never through public signup.
+- Google sign-in only; collect first/last name and buyer/seller intent on first sign-in.
+- Seller application with a one-time ৳99 verification fee and manual admin review.
+- Product posts are either 1–5 photos OR one video up to 30 seconds.
+- Seller cost price is private; buyers only see selling prices.
+- Stores, product discovery, search, saved stores, wishlist, multi-store cart, Bangladesh address checkout, order tracking, inbox, reviews, complaints, and notifications.
+- Payment adapters for authorized SSLCommerz, bKash, and Nagad integrations; COD only where eligible. Begin with sandbox credentials.
+- Seller-configured rule-based auto replies (not AI).
+- Admin moderation, audit logs, coupons, flash sales, banners, and analytics.
 
-## Delivery plan
+## Repository layout
 
-### Phase 0 — Foundation
-- Confirm final brand name, logo, and visual reference.
-- Establish app structure, design tokens, routing, environment configuration, and responsive shell.
-- Configure Supabase project, Google OAuth redirect URLs, database migrations, and Row Level Security.
+- `src/` — responsive React website.
+- `app/` — native Kotlin Android application.
+- `supabase/migrations/` — shared PostgreSQL schema and Row Level Security.
+- `.github/workflows/` — automated web and Android build checks.
 
-### Phase 1 — Marketplace MVP
-- Google sign-in and profile setup.
-- Buyer/seller role selection.
-- Seller application, ৳99 one-time verification workflow, and admin approval.
-- Public stores and product listing (photo post: 1–5 images OR video post: one video up to 30 seconds).
-- Home, Explore, search, product details, Save Store, and wishlist.
+## Build locally or in cloud CI
 
-### Phase 2 — Commerce
-- Cart and Bangladesh checkout/address flow.
-- Server-validated order creation and inventory handling.
-- Payment adapter in sandbox mode (SSLCommerz first; other authorized providers later).
-- Order status transitions and buyer/seller order dashboards.
+Website:
+```sh
+npm install
+npm run build
+```
 
-### Phase 3 — Communication and trust
-- Buyer–seller inbox, product-linked conversations, validated attachments.
-- Seller-configured rule-based auto-replies (not AI).
-- Verified-purchase reviews, notifications, complaints, and moderation.
+Android (requires Android SDK):
+```sh
+gradle :app:assembleDebug
+```
 
-### Phase 4 — Operations and launch
-- Admin control center, audit logs, analytics, coupons, flash sales, and banners.
-- Security review, accessibility, performance, backups, and end-to-end QA.
-- Android packaging, privacy policy, Play Store assets, and release checklist.
+GitHub Actions is configured to build both clients on pushes and pull requests.
 
-## Important launch and safety rules
+## Backend setup
 
-- A UI screen is not considered complete until its workflow is connected to persisted data and tested.
-- Never trust client-supplied role, price, stock, payment status, seller approval, or order status.
-- Payment success must come from verified server callbacks/API verification, not a button click or browser redirect.
-- Keep seller cost price private from buyers.
-- Use database constraints, Row Level Security, server-side validation, rate limits, and audit logs.
-- Start with payment sandbox credentials; production payments require merchant onboarding and provider approval.
-- Do not claim production readiness until security and end-to-end tests pass.
+1. Create a Supabase project.
+2. Apply SQL migrations in `supabase/migrations/` using the Supabase SQL editor or Supabase CLI.
+3. Configure Google OAuth redirect URLs in Supabase and Google Cloud.
+4. Configure Storage buckets and policies for product media and chat attachments.
+5. Implement trusted Edge Functions for checkout, price/stock validation, payment initiation and verification, seller approval, refunds, and order state transitions.
+6. Add secrets only to Supabase/GitHub secret stores; never commit them to this repository.
 
-## Repository status
+## Security and launch gates
 
-Initial planning document. Application code, backend configuration, migrations, and tests are not yet present.
+- RLS is enabled in the initial schema. Review every policy before production.
+- Client input must never be trusted for roles, product price, stock, payment status, seller approval, or order status.
+- Payment status must be confirmed server-to-server using provider callbacks/API verification.
+- Seller cost prices are stored separately from public product data.
+- The initial schema is a foundation, not a complete production backend. Checkout, payment webhooks, storage policies, complete role administration, rate limits, and end-to-end tests remain required.
+- Never claim production readiness until security review and end-to-end tests pass.
+
+## Current delivery status
+
+- [x] React + TypeScript website foundation.
+- [x] Native Android Kotlin/Compose application foundation.
+- [x] Shared initial PostgreSQL schema and baseline RLS policies.
+- [ ] Google OAuth end-to-end on both clients.
+- [ ] Seller application and verification payment workflow.
+- [ ] Product publishing and media storage policies.
+- [ ] Cart, trusted checkout, payment provider sandbox, and order lifecycle.
+- [ ] Realtime inbox, reviews, notifications, and admin console.
+- [ ] Full automated tests, security review, and Play Store release preparation.
