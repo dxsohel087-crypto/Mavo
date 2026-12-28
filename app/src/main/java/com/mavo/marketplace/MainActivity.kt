@@ -4,36 +4,37 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mail
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val Navy = Color(0xFF071426)
 private val Blue = Color(0xFF1677FF)
-private val Ink = Color(0xFF14243B)
+private val Panel = Color(0xFF10233D)
+private val Muted = Color(0xFFB7C7DC)
 
-data class DemoProduct(val title: String, val titleBn: String, val price: String, val emoji: String, val seller: String)
-private val demoProducts = listOf(
-    DemoProduct("Handmade jute bag", "হাতে তৈরি পাটের ব্যাগ", "৳650", "👜", "Rangpur Crafts"),
-    DemoProduct("Cotton panjabi", "সুতি পাঞ্জাবি", "৳1,250", "👔", "Deshi Wear"),
-    DemoProduct("Terracotta vase", "মাটির ফুলদানি", "৳480", "🏺", "Mrittika Studio"),
-    DemoProduct("Wireless earbuds", "ওয়্যারলেস ইয়ারবাড", "৳1,890", "🎧", "Gadget Point")
+data class DemoProduct(val id: Int, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String)
+private val products = listOf(
+    DemoProduct(1,"Handmade jute bag","হাতে তৈরি পাটের ব্যাগ",650,"👜","Rangpur Crafts","Fashion","ফ্যাশন","দেশীয় পাট দিয়ে তৈরি একটি ব্যবহারযোগ্য ব্যাগ।"),
+    DemoProduct(2,"Cotton panjabi","সুতি পাঞ্জাবি",1250,"👔","Deshi Wear","Fashion","ফ্যাশন","আরামদায়ক সুতি কাপড়ের পাঞ্জাবি।"),
+    DemoProduct(3,"Terracotta vase","মাটির ফুলদানি",480,"🏺","Mrittika Studio","Home","ঘর সাজানো","হাতে তৈরি মাটির ফুলদানি।"),
+    DemoProduct(4,"Wireless earbuds","ওয়্যারলেস ইয়ারবাড",1890,"🎧","Gadget Point","Electronics","ইলেকট্রনিক্স","ওয়্যারলেস অডিও ডিভাইসের ডেমো তালিকা।"),
+    DemoProduct(5,"Nakshi kantha","নকশি কাঁথা",2200,"🧵","Maa's Stitch","Home","ঘর সাজানো","নকশা করা ঐতিহ্যবাহী কাঁথা।"),
+    DemoProduct(6,"Organic honey","খাঁটি মধু",550,"🍯","Pure Village","Food","খাবার","৫০০ গ্রামের মধুর ডেমো তালিকা।")
 )
 
 class MainActivity : ComponentActivity() {
@@ -45,60 +46,134 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MavoApp() {
-    var bangla by remember { mutableStateOf(true) }
-    var selected by remember { mutableStateOf("Home") }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Blue, background = Navy, surface = Color(0xFF10233D))) {
-        Scaffold(
-            containerColor = Navy,
-            bottomBar = {
-                NavigationBar(containerColor = Color(0xFF0B1B33), contentColor = Color.White) {
-                    listOf("Home", "Explore", "Sell", "Inbox", "Profile").forEach { tab ->
-                        val icon = when (tab) {
-                            "Home" -> Icons.Default.Home
-                            "Explore" -> Icons.Default.Explore
-                            "Sell" -> Icons.Default.Store
-                            "Inbox" -> Icons.Default.Mail
-                            else -> Icons.Default.Person
-                        }
-                        NavigationBarItem(
-                            selected = selected == tab,
-                            onClick = { selected = tab },
-                            icon = { Icon(icon, contentDescription = tab) },
-                            label = { Text(if (bangla) mapOf("Home" to "হোম", "Explore" to "এক্সপ্লোর", "Sell" to "বিক্রি", "Inbox" to "ইনবক্স", "Profile" to "প্রোফাইল").getValue(tab) else tab) },
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.White, indicatorColor = Blue, unselectedIconColor = Color.LightGray, selectedTextColor = Color.White, unselectedTextColor = Color.LightGray)
-                        )
-                    }
+    var bn by remember { mutableStateOf(true) }
+    var tab by remember { mutableStateOf("Home") }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("All") }
+    var saved by remember { mutableStateOf(setOf<Int>()) }
+    var cart by remember { mutableStateOf(mapOf<Int, Int>()) }
+    var opened by remember { mutableStateOf<DemoProduct?>(null) }
+    var notice by remember { mutableStateOf("") }
+    var storeName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var district by remember { mutableStateOf("") }
+
+    val filtered = products.filter { p ->
+        (p.en + " " + p.bn + " " + p.seller).contains(query, true) &&
+        (category == "All" || p.category == category) &&
+        (tab != "Wishlist" || saved.contains(p.id))
+    }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Blue, background = Navy, surface = Panel)) {
+        Scaffold(containerColor = Navy, bottomBar = {
+            NavigationBar(containerColor = Color(0xFF0B1B33)) {
+                listOf("Home","Explore","Sell","Inbox","Profile").forEach { name ->
+                    val icon = when(name) { "Home" -> Icons.Default.Home; "Explore" -> Icons.Default.Explore; "Sell" -> Icons.Default.Store; "Inbox" -> Icons.Default.Mail; else -> Icons.Default.Person }
+                    NavigationBarItem(selected = tab == name, onClick = { tab = name; opened = null }, icon = { Icon(icon, contentDescription = name) }, label = { Text(if (bn) mapOf("Home" to "হোম","Explore" to "খুঁজুন","Sell" to "বিক্রি","Inbox" to "ইনবক্স","Profile" to "প্রোফাইল").getValue(name) else name) })
                 }
             }
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("MAVO", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                        Text("MADE FOR BANGLADESH.", color = Color(0xFF8EBEFF), fontSize = 9.sp, letterSpacing = 1.5.sp)
+        }) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column { Text("MAVO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("MADE FOR BANGLADESH.", color = Color(0xFF8EBEFF), fontSize = 9.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { tab = "Wishlist"; opened = null }) { Icon(Icons.Default.Favorite, null, tint = Color(0xFFFF7B9C)); Text(saved.size.toString(), color = Color.White) }
+                        TextButton(onClick = { tab = "Cart"; opened = null }) { Icon(Icons.Default.ShoppingCart, null, tint = Color.White); Text(cart.values.sum().toString(), color = Color.White) }
+                        TextButton(onClick = { bn = !bn }) { Text(if (bn) "EN" else "বাংলা", color = Color.White) }
                     }
-                    TextButton(onClick = { bangla = !bangla }) { Text(if (bangla) "EN" else "বাংলা", color = Color.White) }
                 }
-                Text(if (bangla) "দেশের পণ্য, দেশের মানুষের জন্য।" else "Local finds. Made for you.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(if (bangla) "বাংলাদেশের বিক্রেতাদের পণ্য এক জায়গায় খুঁজে নিন।" else "Discover products from independent sellers across Bangladesh.", color = Color(0xFFB7C7DC), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 18.dp))
-                OutlinedTextField(value = "", onValueChange = {}, enabled = false, placeholder = { Text(if (bangla) "পণ্য খুঁজুন" else "Search products") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
-                Text(if (bangla) "জনপ্রিয় পণ্য" else "Popular products", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp, modifier = Modifier.padding(vertical = 16.dp))
-                LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(demoProducts) { product ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10233D)), shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                                Box(Modifier.fillMaxWidth().height(92.dp).background(Color(0xFF1B3B60), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                    Text(product.emoji, fontSize = 42.sp)
+                when {
+                    opened != null -> {
+                        val p = opened!!
+                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextButton(onClick = { opened = null }) { Text(if (bn) "← ফিরে যান" else "← Back") }
+                            Box(Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF1B3B60), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 76.sp) }
+                            Text(if (bn) p.bn else p.en, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            Text("৳" + p.price, color = Color(0xFF77B7FF), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text(if (bn) p.detail else "Demo product description.", color = Muted)
+                            Text((if (bn) "বিক্রেতা: " else "Seller: ") + p.seller, color = Muted)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }, modifier = Modifier.weight(1f)) { Text(if (saved.contains(p.id)) { if (bn) "সংরক্ষিত" else "Saved" } else { if (bn) "পছন্দে রাখুন" else "Wishlist" }) }
+                                Button(onClick = { cart = cart + (p.id to ((cart[p.id] ?: 0) + 1)); notice = if (bn) "কার্টে যোগ হয়েছে (ডিভাইসে)" else "Added to local cart" }, modifier = Modifier.weight(1f)) { Text(if (bn) "কার্টে যোগ করুন" else "Add to cart") }
+                            }
+                            Text(if (bn) "ডেমো পণ্য—এখনো অর্ডার বা পেমেন্ট করা যাবে না।" else "Demo product only. Checkout and payment are not available.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                        }
+                    }
+                    tab == "Home" || tab == "Explore" || tab == "Wishlist" -> {
+                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                            Text(when(tab) { "Wishlist" -> if (bn) "পছন্দের পণ্য" else "Wishlist"; "Explore" -> if (bn) "পণ্য খুঁজুন" else "Explore products"; else -> if (bn) "দেশের পণ্য, দেশের মানুষের জন্য।" else "Local finds. Made for you." }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            if (tab != "Wishlist") {
+                                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = { Text(if (bn) "পণ্য বা দোকান খুঁজুন" else "Search products or stores") }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(14.dp))
+                                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf("All","Fashion","Home","Electronics","Food").forEach { c ->
+                                        FilterChip(selected = category == c, onClick = { category = c }, label = { Text(if (bn) mapOf("All" to "সব","Fashion" to "ফ্যাশন","Home" to "ঘর","Electronics" to "ইলেকট্রনিক্স","Food" to "খাবার").getValue(c) else c) })
+                                    }
                                 }
-                                Text(if (bangla) product.titleBn else product.title, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
-                                Text(product.price, color = Color(0xFF77B7FF), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-                                Text(product.seller, color = Color(0xFF9AABC1), fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+                            }
+                            Text(if (bn) "ডেমো পণ্য • বিস্তারিত দেখতে চাপ দিন" else "Demo products • tap to view details", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
+                            if (filtered.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (bn) "কোনো পণ্য পাওয়া যায়নি" else "No products found", color = Muted) }
+                            else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                                items(filtered, key = { it.id }) { p ->
+                                    Card(Modifier.fillMaxWidth().clickable { opened = p }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.size(76.dp).background(Color(0xFF1B3B60), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 36.sp) }
+                                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                                Text(if (bn) p.categoryBn else p.category, color = Color(0xFF8EBEFF), fontSize = 10.sp)
+                                                Text(if (bn) p.bn else p.en, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                Text("৳" + p.price, color = Color(0xFF77B7FF), fontWeight = FontWeight.Bold)
+                                                Text(p.seller, color = Muted, fontSize = 10.sp)
+                                            }
+                                            IconButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }) { Icon(Icons.Default.Favorite, null, tint = if (saved.contains(p.id)) Color(0xFFFF7B9C) else Muted) }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
+                    tab == "Cart" -> {
+                        val total = products.sumOf { it.price * (cart[it.id] ?: 0) }
+                        Column(Modifier.fillMaxSize().padding(18.dp)) {
+                            Text(if (bn) "আপনার কার্ট" else "Your cart", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            if (cart.isEmpty()) Text(if (bn) "কার্ট খালি। পণ্য থেকে কার্টে যোগ করুন।" else "Cart is empty. Add a product first.", color = Muted, modifier = Modifier.padding(top = 18.dp))
+                            else {
+                                LazyColumn(Modifier.weight(1f)) {
+                                    items(cart.keys.toList()) { id ->
+                                        val p = products.first { it.id == id }
+                                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(p.emoji, fontSize = 28.sp)
+                                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Text(if (bn) p.bn else p.en, color = Color.White); Text("৳" + p.price + " × " + cart[id], color = Muted) }
+                                            TextButton(onClick = { cart = cart - id }) { Text(if (bn) "বাদ" else "Remove") }
+                                        }
+                                    }
+                                }
+                                Text((if (bn) "মোট: ৳" else "Total: ৳") + total, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text(if (bn) "চেকআউট/পেমেন্ট এখনো চালু হয়নি।" else "Checkout and payment are not enabled yet.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    tab == "Sell" -> {
+                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(if (bn) "MAVO-তে বিক্রি শুরু করুন" else "Start selling on MAVO", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(if (bn) "প্রাথমিক আবেদন ফর্ম (ডেমো)" else "Seller application form (demo)", color = Muted)
+                            OutlinedTextField(storeName, { storeName = it }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(phone, { phone = it }, label = { Text(if (bn) "মোবাইল নম্বর" else "Phone number") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(district, { district = it }, label = { Text(if (bn) "জেলা" else "District") }, modifier = Modifier.fillMaxWidth())
+                            Button(onClick = { notice = if (bn) "ডেমো ফর্ম—আবেদন সার্ভারে জমা হয়নি।" else "Demo form only. Nothing was submitted." }, enabled = storeName.isNotBlank() && phone.isNotBlank() && district.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদন যাচাই করুন" else "Review application") }
+                            Text(if (bn) "সার্ভার আবেদন ও ৳৯৯ পেমেন্ট এখনো যুক্ত হয়নি।" else "Server submission and ৳99 verification payment are not connected.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                        }
+                    }
+                    tab == "Inbox" -> InfoPanel(if (bn) "ইনবক্স" else "Inbox", if (bn) "বাস্তব চ্যাট চালু করতে লগইন ও সার্ভার সংযোগ প্রয়োজন। এই সংস্করণে মেসেজ পাঠানো যাবে না।" else "Live chat requires sign-in and backend integration. Messaging is not enabled yet.", bn)
+                    else -> InfoPanel(if (bn) "প্রোফাইল" else "Profile", if (bn) "অ্যাকাউন্ট, অর্ডার ও ঠিকানা এখানে থাকবে। Google লগইন এখনো যুক্ত হয়নি।" else "Account, orders and addresses will appear here after Google sign-in is integrated.", bn)
                 }
-                Text(if (bangla) "এটি প্রাথমিক অ্যাপ শেল—লাইভ পণ্য ও কেনাকাটার জন্য ব্যাকএন্ড সংযোগ বাকি।" else "Starter app shell. Backend integration is still required for live commerce.", color = Color(0xFF8194AE), fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
+                if (notice.isNotBlank()) Text(notice, color = Color(0xFF9ED0FF), fontSize = 12.sp, modifier = Modifier.padding(10.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun InfoPanel(title: String, message: String, bangla: Boolean) {
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(message, color = Muted, fontSize = 14.sp)
     }
 }
