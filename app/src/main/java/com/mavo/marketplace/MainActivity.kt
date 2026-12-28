@@ -70,6 +70,8 @@ private fun MavoApp() {
     var district by remember { mutableStateOf("") }
     var districtId by remember { mutableStateOf("") }
     var sellerReviewed by remember { mutableStateOf(false) }
+    var sellerSubmitRequested by remember { mutableStateOf(false) }
+    var sellerSubmitBusy by remember { mutableStateOf(false) }
     var ownerName by remember { mutableStateOf("") }
     var businessType by remember { mutableStateOf("") }
     var productCategories by remember { mutableStateOf("") }
@@ -275,7 +277,38 @@ private fun MavoApp() {
                             }
                             val validPhone = phone.filter { it.isDigit() }.let { it.length == 11 && it.startsWith("01") }
                             val ready = ownerName.isNotBlank() && storeName.isNotBlank() && validPhone && district.isNotBlank() && districtId.isNotBlank() && businessType.isNotBlank() && productCategories.isNotBlank() && businessDescription.isNotBlank() && businessAddress.isNotBlank() && upazila.isNotBlank() && tradeLicense.isNotBlank() && fulfillment.isNotBlank() && orderCapacity.isNotBlank() && returnPolicy.isNotBlank() && sellerAgreement
-                            Button(onClick = { sellerReviewed = true; notice = if (bn) "আবেদনের তথ্য যাচাই হয়েছে। লগইন যুক্ত হলে সার্ভারে জমা দেওয়া যাবে।" else "Application details checked. Sign-in is needed before server submission." }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদনের তথ্য যাচাই করুন" else "Review application details") }
+                            Button(onClick = {
+                                sellerReviewed = true
+                                if (accessToken.isBlank()) notice = if (bn) "আবেদন জমা দিতে আগে প্রোফাইল থেকে লগইন করুন।" else "Sign in from Profile before submitting."
+                                else sellerSubmitRequested = true
+                            }, enabled = ready && !sellerSubmitBusy, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদন জমা দিন" else "Submit application") }
+                            LaunchedEffect(sellerSubmitRequested) {
+                                if (sellerSubmitRequested) {
+                                    sellerSubmitBusy = true
+                                    val payload = JSONObject().apply {
+                                        put("business_name", storeName.trim())
+                                        put("contact_phone", phone.trim())
+                                        put("district", locationDistricts.firstOrNull { it.first == districtId }?.third ?: district)
+                                        put("owner_full_name", ownerName.trim())
+                                        put("business_type", when (businessType) { "নিবন্ধিত ব্যবসা" -> "registered"; "অনলাইন দোকান" -> "online"; "স্থানীয় দোকান/কারখানা" -> "local"; else -> "individual" })
+                                        put("product_categories", productCategories)
+                                        put("business_description", businessDescription.trim())
+                                        put("business_address", businessAddress.trim())
+                                        put("upazila", districtUpazilas.firstOrNull { it.first == upazila || it.second == upazila }?.second ?: upazila)
+                                        put("trade_license_status", when (tradeLicense) { "আছে" -> "yes"; "আবেদন করেছি" -> "applied"; "নেই" -> "no"; else -> "not_required" })
+                                        put("online_presence_url", onlinePresence.trim())
+                                        put("fulfillment_method", when (fulfillment) { "নিজে ডেলিভারি" -> "self"; "কুরিয়ার" -> "courier"; else -> "both" })
+                                        put("return_policy", returnPolicy.trim())
+                                        put("expected_monthly_orders", when (orderCapacity) { "১–১০" -> "1-10"; "১১–৫০" -> "11-50"; "৫১–১০০" -> "51-100"; else -> "100+" })
+                                        put("seller_agreement_accepted", sellerAgreement)
+                                    }
+                                    runCatching { submitSellerApplication(accessToken, payload) }
+                                        .onSuccess { notice = if (bn) "আবেদন সার্ভারে জমা হয়েছে। ৳৯৯ যাচাইকরণ ফি এখনো পরিশোধ/যাচাই হয়নি।" else "Application submitted. The ৳99 verification fee is not paid or verified yet." }
+                                        .onFailure { notice = if (bn) "আবেদন জমা হয়নি: ${it.message}" else "Submission failed: ${it.message}" }
+                                    sellerSubmitBusy = false
+                                    sellerSubmitRequested = false
+                                }
+                            }
                             if (sellerReviewed) {
                                 Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -360,6 +393,15 @@ private fun MavoApp() {
     }
 }
 
+
+
+private suspend fun submitSellerApplication(token: String, details: JSONObject) {
+    val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, token))
+    val userId = user.optString("id")
+    if (userId.isBlank()) throw IllegalStateException("Could not identify your signed-in account.")
+    details.put("user_id", userId)
+    supabaseRequest("POST", "rest/v1/seller_applications", details, token, "return=representation")
+}
 
 private suspend fun authenticateEmail(email: String, password: String, signup: Boolean): JSONObject {
     val body = JSONObject().put("email", email).put("password", password)
