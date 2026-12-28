@@ -234,7 +234,7 @@ create table public.audit_logs (
 -- Automatically create a buyer profile and buyer role after Google OAuth signup.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   insert into public.profiles (id, first_name, last_name)
   values (
@@ -246,7 +246,7 @@ begin
   values (new.id, 'buyer') on conflict do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
