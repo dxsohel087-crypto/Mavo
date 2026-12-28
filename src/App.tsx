@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import {
   ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
@@ -51,6 +51,11 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [account, setAccount] = useState<{ id: string; email?: string } | null>(null);
   const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
+  const [sellerFormOpen, setSellerFormOpen] = useState(false);
+  const [sellerBusinessName, setSellerBusinessName] = useState("");
+  const [sellerPhone, setSellerPhone] = useState("");
+  const [sellerDistrict, setSellerDistrict] = useState("");
+  const [sellerSubmitting, setSellerSubmitting] = useState(false);
 
   const bn = language === "bn";
 
@@ -123,6 +128,46 @@ export default function App() {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2600);
   };
+  const startSellerApplication = () => {
+    if (!supabase) {
+      announce(bn ? "বিক্রেতা আবেদন চালু করতে আগে MAVO Backend সংযোগ প্রয়োজন।" : "Connect the MAVO backend before applying as a seller.");
+      return;
+    }
+    if (!account) {
+      announce(bn ? "আবেদন করতে আগে Google দিয়ে লগইন করুন।" : "Please sign in with Google before applying.");
+      void signIn();
+      return;
+    }
+    setSellerFormOpen(true);
+  };
+
+  const submitSellerApplication = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || !account || sellerSubmitting) return;
+    setSellerSubmitting(true);
+    const { error } = await supabase.from("seller_applications").insert({
+      user_id: account.id,
+      business_name: sellerBusinessName.trim(),
+      contact_phone: sellerPhone.trim(),
+      district: sellerDistrict.trim(),
+    });
+    setSellerSubmitting(false);
+    if (error) {
+      const duplicate = error.code === "23505";
+      announce(duplicate
+        ? (bn ? "আপনার একটি আবেদন আগে থেকেই জমা আছে।" : "You already have an open seller application.")
+        : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message));
+      return;
+    }
+    setSellerFormOpen(false);
+    setSellerBusinessName("");
+    setSellerPhone("");
+    setSellerDistrict("");
+    announce(bn
+      ? "আবেদন জমা হয়েছে। ৳৯৯ যাচাইকরণ পেমেন্ট চালু হলে পরবর্তী ধাপ সম্পন্ন হবে।"
+      : "Application submitted. The ৳99 verification payment step still needs to be activated.");
+  };
+
 
   return (
     <div className="app-shell">
@@ -138,7 +183,7 @@ export default function App() {
         </div>
       </header>
 
-      {menuOpen && <div className="mobile-menu-panel"><button onClick={signIn}>{account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button><button onClick={() => announce(bn ? "বিক্রেতা নিবন্ধন শিগগিরই আসছে" : "Seller registration is coming soon")}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
+      {menuOpen && <div className="mobile-menu-panel"><button onClick={signIn}>{account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button><button onClick={startSellerApplication}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
 
       <main>
         <section className="hero">
@@ -157,12 +202,32 @@ export default function App() {
           <div className="demo-note">{!supabase ? (bn ? "ডেমো পণ্য দেখানো হচ্ছে। Supabase যুক্ত হলে বাস্তব পণ্য দেখাবে।" : "Showing demo products. Configure Supabase to load live listings.") : liveProducts === null ? (bn ? "সার্ভার থেকে পণ্য লোড হচ্ছে..." : "Loading products from MAVO server...") : (bn ? "MAVO সার্ভার থেকে প্রকাশিত পণ্য দেখানো হচ্ছে।" : "Showing published products from the MAVO backend.")}</div>
         </section>
 
-        <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={() => announce(bn ? "বিক্রেতা আবেদন পরবর্তী ধাপে যুক্ত হবে" : "Seller applications are coming soon")}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
+        <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={startSellerApplication}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
       </main>
 
+      {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
+        <form onSubmit={submitSellerApplication} style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 style={{ margin: 0, fontSize: 21 }}>{bn ? "MAVO বিক্রেতা আবেদন" : "MAVO seller application"}</h2>
+            <button type="button" onClick={() => setSellerFormOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 24, cursor: "pointer" }}>×</button>
+          </div>
+          <p style={{ margin: 0, color: "#586174", fontSize: 13 }}>{bn ? "দোকানের তথ্য দিন। আবেদনটি আপনার অ্যাকাউন্টের সঙ্গে জমা হবে।" : "Enter your store details. The application will be submitted under your account."}</p>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "দোকানের নাম" : "Store name"}
+            <input required maxLength={80} value={sellerBusinessName} onChange={e => setSellerBusinessName(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মোবাইল নম্বর" : "Phone number"}
+            <input required type="tel" maxLength={20} value={sellerPhone} onChange={e => setSellerPhone(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "জেলা" : "District"}
+            <input required maxLength={60} value={sellerDistrict} onChange={e => setSellerDistrict(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <p style={{ margin: 0, color: "#8a5b16", fontSize: 12 }}>{bn ? "বিঃদ্রঃ ৳৯৯ যাচাইকরণ ফি-এর পেমেন্ট এখনো সংযুক্ত হয়নি। এই ফর্ম জমা দিলে টাকা কাটা হবে না।" : "Note: the ৳99 verification payment is not connected yet. Submitting this form will not charge you."}</p>
+          <button type="submit" disabled={sellerSubmitting} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
+        </form>
+      </div>}
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
 
-      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={() => announce(bn ? "বিক্রেতা আবেদন শিগগিরই আসছে" : "Seller registration is coming soon")}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button onClick={() => announce(bn ? "প্রোফাইল ও লগইন পরবর্তী ধাপে যুক্ত হবে" : "Profile and sign-in are coming soon")}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
+      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button onClick={() => announce(bn ? "প্রোফাইল ও লগইন পরবর্তী ধাপে যুক্ত হবে" : "Profile and sign-in are coming soon")}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
       {notice && <div className="toast" role="status">{notice}</div>}
     </div>
   );
