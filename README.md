@@ -78,6 +78,9 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 - [x] Website Google OAuth sign-in flow (requires Supabase and Google OAuth configuration).
 - [x] Website seller application form writes the signed-in user's business name, phone, and district to Supabase.
 - [x] Prevent duplicate pending seller applications with migration 0003.
+- [x] Android seller application draft with Bangladesh mobile-number validation and review preview (local only; requires sign-in/backend before submission).
+- [x] Android cart quantity increase/decrease and remove controls (local demo state).
+- [x] Android INTERNET permission for upcoming backend calls.
 - [ ] Android Google OAuth and shared Supabase integration.
 - [ ] Seller ৳99 payment initiation, provider webhooks, and trusted payment verification.
 - [ ] Seller product publishing and media-upload UI on website and Android.
