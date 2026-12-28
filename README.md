@@ -91,3 +91,8 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 - [ ] Full automated tests, security review, and Play Store release preparation.
 
 Do not mark external integrations complete until real credentials are configured and end-to-end tests pass.
+
+
+### Bangladesh seller location dropdown data
+
+The seller application uses an offline bilingual dataset for all 64 districts and 495 upazilas. The upazila list is filtered by the selected district in both the website and Android app. Dataset source: [Open Admin Data — Bangladesh Administrative Divisions](https://github.com/open-admin-data/bangladesh-administrative-divisions), licensed under CC BY 4.0.
