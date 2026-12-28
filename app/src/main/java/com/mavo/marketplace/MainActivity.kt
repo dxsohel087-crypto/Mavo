@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -58,6 +59,18 @@ private fun MavoApp() {
     var phone by remember { mutableStateOf("") }
     var district by remember { mutableStateOf("") }
     var sellerReviewed by remember { mutableStateOf(false) }
+    var ownerName by remember { mutableStateOf("") }
+    var businessType by remember { mutableStateOf("") }
+    var productCategories by remember { mutableStateOf("") }
+    var businessDescription by remember { mutableStateOf("") }
+    var businessAddress by remember { mutableStateOf("") }
+    var upazila by remember { mutableStateOf("") }
+    var tradeLicense by remember { mutableStateOf("") }
+    var onlinePresence by remember { mutableStateOf("") }
+    var fulfillment by remember { mutableStateOf("") }
+    var orderCapacity by remember { mutableStateOf("") }
+    var returnPolicy by remember { mutableStateOf("") }
+    var sellerAgreement by remember { mutableStateOf(false) }
 
     val filtered = products.filter { p ->
         (p.en + " " + p.bn + " " + p.seller).contains(query, true) &&
