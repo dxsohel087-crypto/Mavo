@@ -296,6 +296,61 @@ private fun MavoApp() {
     }
 }
 
+
+private suspend fun authenticateEmail(email: String, password: String, signup: Boolean): JSONObject {
+    val body = JSONObject().put("email", email).put("password", password)
+    val path = if (signup) "auth/v1/signup" else "auth/v1/token?grant_type=password"
+    return JSONObject(supabaseRequest("POST", path, body, null))
+}
+
+private suspend fun syncBuyerData(token: String, wishlist: Set<String>, cart: Map<String, Int>) {
+    val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, token))
+    val userId = user.optString("id")
+    if (userId.isBlank()) return
+    val validWishlist = wishlist.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }
+    if (validWishlist.isNotEmpty()) {
+        val rows = org.json.JSONArray()
+        validWishlist.forEach { rows.put(JSONObject().put("user_id", userId).put("product_id", it)) }
+        supabaseRequest("POST", "rest/v1/wishlists", rows, token, "resolution=merge-duplicates")
+    }
+    val validCart = cart.filter { it.key.matches(Regex("[0-9a-fA-F-]{36}")) && it.value in 1..99 }
+    if (validCart.isNotEmpty()) {
+        val rows = org.json.JSONArray()
+        validCart.forEach { (id, qty) -> rows.put(JSONObject().put("user_id", userId).put("product_id", id).put("quantity", qty)) }
+        supabaseRequest("POST", "rest/v1/cart_items", rows, token, "resolution=merge-duplicates")
+    }
+}
+
+private suspend fun supabaseRequest(method: String, path: String, body: Any?, token: String?, prefer: String? = null): String = withContext(Dispatchers.IO) {
+    val base = BuildConfig.SUPABASE_URL.trimEnd('/')
+    val key = BuildConfig.SUPABASE_ANON_KEY
+    if (base.isBlank() || key.isBlank()) throw IllegalStateException("Supabase configuration is missing.")
+    val connection = (URL("$base/$path").openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 15000
+        readTimeout = 15000
+        setRequestProperty("apikey", key)
+        setRequestProperty("Authorization", "Bearer ${token ?: key}")
+        setRequestProperty("Accept", "application/json")
+        if (body != null) {
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        if (prefer != null) setRequestProperty("Prefer", prefer)
+    }
+    try {
+        if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) {
+            val detail = runCatching { JSONObject(response).optString("message").ifBlank { JSONObject(response).optString("msg") } }.getOrNull().orEmpty()
+            throw IllegalStateException(detail.ifBlank { "MAVO server error ($code)." })
+        }
+        response
+    } finally { connection.disconnect() }
+}
+
 private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispatchers.IO) {
     val base = BuildConfig.SUPABASE_URL.trimEnd('/')
     val key = BuildConfig.SUPABASE_ANON_KEY
