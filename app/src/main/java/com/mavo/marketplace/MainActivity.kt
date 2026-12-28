@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -170,14 +171,30 @@ private fun MavoApp() {
                         }
                     }
                     tab == "Sell" -> {
-                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(if (bn) "MAVO-তে বিক্রি শুরু করুন" else "Start selling on MAVO", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Text(if (bn) "বিক্রেতা হওয়ার আবেদন" else "Seller application", color = Muted)
                             OutlinedTextField(storeName, { storeName = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(phone, { phone = it; sellerReviewed = false }, label = { Text(if (bn) "মোবাইল নম্বর (01XXXXXXXXX)" else "Mobile number (01XXXXXXXXX)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(district, { district = it; sellerReviewed = false }, label = { Text(if (bn) "জেলা" else "District") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(ownerName, { ownerName = it; sellerReviewed = false }, label = { Text(if (bn) "মালিকের পূর্ণ নাম" else "Owner full name") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(businessType, { businessType = it; sellerReviewed = false }, label = { Text(if (bn) "ব্যবসার ধরন" else "Business type") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(productCategories, { productCategories = it; sellerReviewed = false }, label = { Text(if (bn) "কোন পণ্য বিক্রি করবেন?" else "Product categories") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(businessDescription, { businessDescription = it; sellerReviewed = false }, label = { Text(if (bn) "ব্যবসা/পণ্যের বিবরণ" else "Business description") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                            OutlinedTextField(businessAddress, { businessAddress = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের পূর্ণ ঠিকানা" else "Full business address") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(upazila, { upazila = it; sellerReviewed = false }, label = { Text(if (bn) "উপজেলা/থানা" else "Upazila / Thana") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(tradeLicense, { tradeLicense = it; sellerReviewed = false }, label = { Text(if (bn) "ট্রেড লাইসেন্সের অবস্থা" else "Trade licence status") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(onlinePresence, { onlinePresence = it; sellerReviewed = false }, label = { Text(if (bn) "ফেসবুক/ওয়েবসাইট লিংক (ঐচ্ছিক)" else "Facebook / website (optional)") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(fulfillment, { fulfillment = it; sellerReviewed = false }, label = { Text(if (bn) "ডেলিভারি পদ্ধতি" else "Delivery method") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(orderCapacity, { orderCapacity = it; sellerReviewed = false }, label = { Text(if (bn) "মাসে কত অর্ডার সামলাতে পারবেন?" else "Monthly order capacity") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(returnPolicy, { returnPolicy = it; sellerReviewed = false }, label = { Text(if (bn) "রিটার্ন/অভিযোগ হলে কী করবেন?" else "Return / complaint handling") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = sellerAgreement, onCheckedChange = { sellerAgreement = it; sellerReviewed = false })
+                                Text(if (bn) "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতি মানব।" else "I confirm the details and agree to seller rules.", color = Muted, fontSize = 12.sp)
+                            }
                             val validPhone = phone.filter { it.isDigit() }.let { it.length == 11 && it.startsWith("01") }
-                            Button(onClick = { sellerReviewed = true; notice = if (bn) "আবেদনের তথ্য যাচাই হয়েছে। লগইন যুক্ত হলে সার্ভারে জমা দেওয়া যাবে।" else "Application details checked. Sign-in is needed before server submission." }, enabled = storeName.isNotBlank() && validPhone && district.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদনের তথ্য যাচাই করুন" else "Review application details") }
+                            val ready = ownerName.isNotBlank() && storeName.isNotBlank() && validPhone && district.isNotBlank() && businessType.isNotBlank() && productCategories.isNotBlank() && businessDescription.isNotBlank() && businessAddress.isNotBlank() && upazila.isNotBlank() && tradeLicense.isNotBlank() && fulfillment.isNotBlank() && orderCapacity.isNotBlank() && returnPolicy.isNotBlank() && sellerAgreement
+                            Button(onClick = { sellerReviewed = true; notice = if (bn) "আবেদনের তথ্য যাচাই হয়েছে। লগইন যুক্ত হলে সার্ভারে জমা দেওয়া যাবে।" else "Application details checked. Sign-in is needed before server submission." }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদনের তথ্য যাচাই করুন" else "Review application details") }
                             if (sellerReviewed) {
                                 Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
