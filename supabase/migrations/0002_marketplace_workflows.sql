@@ -93,7 +93,7 @@ declare
 begin
   target_product := coalesce(new.product_id, old.product_id);
   select post_type into target_type from public.products where id = target_product;
-  if not found then return coalesce(new, old); end if;
+  if not found then return null; end if;
 
   select count(*),
          count(*) filter (where media_kind = 'photo'),
@@ -107,7 +107,7 @@ begin
   if target_type = 'video' and (video_count > 1 or photo_count > 0) then
     raise exception 'Video listings must contain exactly one video and no photos.';
   end if;
-  return coalesce(new, old);
+  return null;
 end;
 $$;
 
@@ -125,7 +125,8 @@ begin
   if auth.uid() is not null and not public.has_role('admin') then
     raise exception 'Only an administrator may change account roles.';
   end if;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
 $$;
 
