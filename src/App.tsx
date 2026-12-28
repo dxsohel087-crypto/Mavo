@@ -242,21 +242,55 @@ export default function App() {
       </main>
 
       {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <form onSubmit={submitSellerApplication} style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
+        <form onSubmit={submitSellerApplication} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 style={{ margin: 0, fontSize: 21 }}>{bn ? "MAVO বিক্রেতা আবেদন" : "MAVO seller application"}</h2>
             <button type="button" onClick={() => setSellerFormOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 24, cursor: "pointer" }}>×</button>
           </div>
-          <p style={{ margin: 0, color: "#586174", fontSize: 13 }}>{bn ? "দোকানের তথ্য দিন। আবেদনটি আপনার অ্যাকাউন্টের সঙ্গে জমা হবে।" : "Enter your store details. The application will be submitted under your account."}</p>
+          <p style={{ margin: 0, color: "#586174", fontSize: 13 }}>{bn ? "যাচাইয়ের জন্য দোকান, মালিক, পণ্য ও ডেলিভারি সম্পর্কে বিস্তারিত দিন।" : "Provide owner, business, product and delivery details for review."}</p>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মালিক/দায়িত্বশীল ব্যক্তির পূর্ণ নাম" : "Owner full name"}
+            <input required maxLength={100} value={sellerOwnerName} onChange={e => setSellerOwnerName(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "দোকানের নাম" : "Store name"}
             <input required maxLength={80} value={sellerBusinessName} onChange={e => setSellerBusinessName(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মোবাইল নম্বর" : "Phone number"}
             <input required type="tel" maxLength={20} value={sellerPhone} onChange={e => setSellerPhone(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসার ধরন" : "Business type"}
+            <select value={sellerBusinessType} onChange={e => setSellerBusinessType(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="individual">{bn ? "ব্যক্তিগত বিক্রেতা" : "Individual seller"}</option><option value="registered">{bn ? "নিবন্ধিত ব্যবসা" : "Registered business"}</option><option value="online">{bn ? "অনলাইন দোকান" : "Online store"}</option><option value="local">{bn ? "স্থানীয় দোকান/কারখানা" : "Local shop / maker"}</option></select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "কোন ধরনের পণ্য বিক্রি করবেন?" : "Product categories"}
+            <input required maxLength={200} value={sellerCategories} onChange={e => setSellerCategories(e.target.value)} placeholder="যেমন: পোশাক, খাবার, ইলেকট্রনিক্স" style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসা/পণ্যের বিবরণ" : "Business / product description"}
+            <textarea required maxLength={1000} rows={3} value={sellerDescription} onChange={e => setSellerDescription(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "দোকানের ঠিকানা" : "Store address"}
+            <input required maxLength={250} value={sellerAddress} onChange={e => setSellerAddress(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "উপজেলা/থানা" : "Upazila / Thana"}
+            <input required maxLength={80} value={sellerUpazila} onChange={e => setSellerUpazila(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "জেলা" : "District"}
             <input required maxLength={60} value={sellerDistrict} onChange={e => setSellerDistrict(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ট্রেড লাইসেন্সের অবস্থা" : "Trade licence status"}
+            <select value={sellerTradeLicense} onChange={e => setSellerTradeLicense(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="not_required">{bn ? "প্রযোজ্য নয়" : "Not applicable"}</option><option value="yes">{bn ? "আছে" : "Available"}</option><option value="applied">{bn ? "আবেদন করেছি" : "Applied"}</option><option value="no">{bn ? "নেই" : "Not available"}</option></select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ফেসবুক পেজ/ওয়েবসাইট লিংক (ঐচ্ছিক)" : "Facebook / website link (optional)"}
+            <input type="url" maxLength={300} value={sellerOnlineUrl} onChange={e => setSellerOnlineUrl(e.target.value)} placeholder="https://" style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "অর্ডার কীভাবে পাঠাবেন?" : "Order fulfillment"}
+            <select value={sellerFulfillment} onChange={e => setSellerFulfillment(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="self">{bn ? "নিজে" : "Self delivery"}</option><option value="courier">{bn ? "কুরিয়ার" : "Courier"}</option><option value="both">{bn ? "দুটিই" : "Both"}</option></select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মাসে আনুমানিক অর্ডার সামলানোর ক্ষমতা" : "Monthly order capacity"}
+            <select value={sellerExpectedOrders} onChange={e => setSellerExpectedOrders(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-100">51–100</option><option value="100+">100+</option></select>
+          </label>
+          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "রিটার্ন/সমস্যা হলে কীভাবে সমাধান করবেন?" : "Return / issue handling"}
+            <textarea required maxLength={1000} rows={3} value={sellerReturnPolicy} onChange={e => setSellerReturnPolicy(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+          </label>
+          <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13 }}><input required type="checkbox" checked={sellerAgreement} onChange={e => setSellerAgreement(e.target.checked)} />{bn ? "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতিমালা মেনে চলব।" : "I confirm these details are accurate and agree to follow MAVO seller rules."}</label>
           <p style={{ margin: 0, color: "#8a5b16", fontSize: 12 }}>{bn ? "বিঃদ্রঃ ৳৯৯ যাচাইকরণ ফি-এর পেমেন্ট এখনো সংযুক্ত হয়নি। এই ফর্ম জমা দিলে টাকা কাটা হবে না।" : "Note: the ৳99 verification payment is not connected yet. Submitting this form will not charge you."}</p>
           <button type="submit" disabled={sellerSubmitting} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
         </form>
