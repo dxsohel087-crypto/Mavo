@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
 import {
   ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
   SlidersHorizontal, Store, UserRound, X, MessageCircle,
@@ -6,7 +7,7 @@ import {
 } from "lucide-react";
 
 type Product = {
-  id: number;
+  id: string | number;
   name: string;
   nameBn: string;
   price: number;
@@ -44,18 +45,80 @@ export default function App() {
   const [language, setLanguage] = useState<"bn" | "en">("bn");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const [saved, setSaved] = useState<number[]>([]);
+  const [saved, setSaved] = useState<Array<string | number>>([]);
   const [activeTab, setActiveTab] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [account, setAccount] = useState<{ id: string; email?: string } | null>(null);
+  const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
 
   const bn = language === "bn";
-  const filtered = useMemo(() => products.filter((product) => {
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAccount(session?.user ? { id: session.user.id, email: session.user.email } : null);
+    });
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setAccount(data.user ? { id: data.user.id, email: data.user.email } : null);
+    });
+    void supabase
+      .from("products")
+      .select("id,name,description,selling_price_bdt,stores(name,district),categories(name_en,name_bn)")
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const tones = ["sand", "blue", "clay", "mint", "rose", "honey", "slate", "leaf"];
+        const rows = data as Array<any>;
+        setLiveProducts(rows.map((row, index) => ({
+          id: row.id,
+          name: row.name,
+          nameBn: row.name,
+          price: Number(row.selling_price_bdt),
+          category: row.categories?.name_en ?? "Other",
+          categoryBn: row.categories?.name_bn ?? "অন্যান্য",
+          seller: row.stores?.name ?? "MAVO seller",
+          location: row.stores?.district ?? "Bangladesh",
+          tone: tones[index % tones.length],
+          symbol: "📦",
+        })));
+      });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !account) { setSaved([]); return; }
+    void supabase.from("wishlists").select("product_id").eq("user_id", account.id)
+      .then(({ data }) => { if (data) setSaved(data.map((row) => row.product_id)); });
+  }, [account]);
+
+  const catalog = liveProducts ?? products;
+  const filtered = useMemo(() => catalog.filter((product) => {
     const text = (product.name + " " + product.nameBn + " " + product.seller).toLowerCase();
     return (category === "All" || product.category === category) && text.includes(query.toLowerCase());
-  }), [category, query]);
+  }), [catalog, category, query]);
 
-  const toggleSaved = (id: number) => setSaved((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
+  const toggleSaved = async (id: string | number) => {
+    const alreadySaved = saved.includes(id);
+    setSaved((items) => alreadySaved ? items.filter((item) => item !== id) : [...items, id]);
+    if (supabase && account && typeof id === "string") {
+      if (alreadySaved) await supabase.from("wishlists").delete().eq("user_id", account.id).eq("product_id", id);
+      else await supabase.from("wishlists").insert({ user_id: account.id, product_id: id });
+    }
+  };
+
+  const signIn = async () => {
+    if (!supabase) { announce(bn ? "লগইন চালু করতে Supabase কনফিগারেশন প্রয়োজন।" : "Supabase configuration is required to enable sign-in."); return; }
+    if (account) {
+      await supabase.auth.signOut();
+      setAccount(null);
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    if (error) announce(error.message);
+  };
   const announce = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2600);
@@ -70,12 +133,12 @@ export default function App() {
         <div className="header-actions">
           <button className="language-btn" onClick={() => setLanguage(bn ? "en" : "bn")}>{bn ? "EN" : "বাংলা"} <ChevronDown size={14} /></button>
           <button className="icon-btn desktop-only" aria-label="Notifications" onClick={() => announce(bn ? "নোটিফিকেশন শিগগিরই আসছে" : "Notifications are coming soon")}><Bell size={19} /></button>
-          <button className="login-btn" onClick={() => announce(bn ? "Google লগইন পরবর্তী ধাপে যুক্ত হবে" : "Google sign-in will be added in a later phase")}><UserRound size={17} /> {bn ? "লগইন" : "Sign in"}</button>
+          <button className="login-btn" onClick={signIn}><UserRound size={17} /> {account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button>
           <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
         </div>
       </header>
 
-      {menuOpen && <div className="mobile-menu-panel"><button onClick={() => announce(bn ? "Google লগইন পরবর্তী ধাপে যুক্ত হবে" : "Google sign-in is coming soon")}>{bn ? "লগইন" : "Sign in"}</button><button onClick={() => announce(bn ? "বিক্রেতা নিবন্ধন শিগগিরই আসছে" : "Seller registration is coming soon")}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
+      {menuOpen && <div className="mobile-menu-panel"><button onClick={signIn}>{account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button><button onClick={() => announce(bn ? "বিক্রেতা নিবন্ধন শিগগিরই আসছে" : "Seller registration is coming soon")}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
 
       <main>
         <section className="hero">
@@ -91,7 +154,7 @@ export default function App() {
           <div className="category-list">{categories.map((item) => <button key={item.en} className={category === item.en ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item.en)}><span>{item.icon}</span>{bn ? item.bn : item.en}</button>)}</div>
           <div className="product-grid">{filtered.map((product, index) => <article className="product-card" key={product.id}><div className={"product-art " + product.tone}><span className="product-symbol">{product.symbol}</span>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={saved.includes(product.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(product.id)} aria-label="Save product"><Heart size={17} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button><span className="art-number">0{index + 1}</span></div><div className="product-info"><span className="product-category">{bn ? product.categoryBn : product.category}</span><h3>{bn ? product.nameBn : product.name}</h3><div className="product-price">৳{money(product.price)}</div><div className="seller-line"><span className="seller-avatar">{product.seller.charAt(0)}</span><span>{product.seller}</span><span className="seller-location"><MapPin size={11} />{product.location}</span></div></div></article>)}</div>
           {filtered.length === 0 && <div className="empty-state"><Search size={28} /><b>{bn ? "কোনো পণ্য পাওয়া যায়নি" : "No products found"}</b><span>{bn ? "অন্য শব্দ দিয়ে খুঁজে দেখুন।" : "Try another search term."}</span></div>}
-          <div className="demo-note">{bn ? "এগুলো প্রাথমিক ডেমো পণ্য—আসল বিক্রেতা ও পণ্যের তথ্য যুক্ত হলে এখানে দেখাবে।" : "These are starter demo listings. Real seller products will appear here when the marketplace backend is connected."}</div>
+          <div className="demo-note">{!supabase ? (bn ? "ডেমো পণ্য দেখানো হচ্ছে। Supabase যুক্ত হলে বাস্তব পণ্য দেখাবে।" : "Showing demo products. Configure Supabase to load live listings.") : liveProducts === null ? (bn ? "সার্ভার থেকে পণ্য লোড হচ্ছে..." : "Loading products from MAVO server...") : (bn ? "MAVO সার্ভার থেকে প্রকাশিত পণ্য দেখানো হচ্ছে।" : "Showing published products from the MAVO backend.")}</div>
         </section>
 
         <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={() => announce(bn ? "বিক্রেতা আবেদন পরবর্তী ধাপে যুক্ত হবে" : "Seller applications are coming soon")}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
