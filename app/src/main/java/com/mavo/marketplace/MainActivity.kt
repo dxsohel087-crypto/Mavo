@@ -87,6 +87,9 @@ private fun MavoApp() {
     var accessToken by remember { mutableStateOf(prefs.getString("access_token", "") ?: "") }
     var signedInEmail by remember { mutableStateOf(prefs.getString("signed_email", "") ?: "") }
     var authBusy by remember { mutableStateOf(false) }
+    var authSignupMode by remember { mutableStateOf(false) }
+    var authLoading by remember { mutableStateOf(false) }
+    var loadOrders by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf("") }
     var ordersText by remember { mutableStateOf("") }
 
@@ -288,7 +291,68 @@ private fun MavoApp() {
                         }
                     }
                     tab == "Inbox" -> InfoPanel(if (bn) "ইনবক্স" else "Inbox", if (bn) "বাস্তব চ্যাট চালু করতে লগইন ও সার্ভার সংযোগ প্রয়োজন। এই সংস্করণে মেসেজ পাঠানো যাবে না।" else "Live chat requires sign-in and backend integration. Messaging is not enabled yet.", bn)
-                    else -> InfoPanel(if (bn) "প্রোফাইল" else "Profile", if (bn) "অ্যাকাউন্ট, অর্ডার ও ঠিকানা এখানে থাকবে। Google লগইন এখনো যুক্ত হয়নি।" else "Account, orders and addresses will appear here after Google sign-in is integrated.", bn)
+                    else -> {
+                        Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(if (bn) "আপনার অ্যাকাউন্ট" else "Your account", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            if (accessToken.isBlank()) {
+                                Text(if (bn) "ইমেইল দিয়ে অ্যাকাউন্ট খুলুন বা লগইন করুন" else "Create an account or sign in with email", color = Muted)
+                                OutlinedTextField(authEmail, { authEmail = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                                OutlinedTextField(authPassword, { authPassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(if (bn) "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" else "Password (at least 6 characters)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(enabled = !authLoading && authEmail.contains("@") && authPassword.length >= 6, onClick = { authSignupMode = false; authLoading = true; authError = "" }, modifier = Modifier.weight(1f)) { Text(if (bn) "লগইন" else "Sign in") }
+                                    OutlinedButton(enabled = !authLoading && authEmail.contains("@") && authPassword.length >= 6, onClick = { authSignupMode = true; authLoading = true; authError = "" }, modifier = Modifier.weight(1f)) { Text(if (bn) "নতুন অ্যাকাউন্ট" else "Sign up") }
+                                }
+                                LaunchedEffect(authLoading) {
+                                    if (authLoading) {
+                                        runCatching { authenticateEmail(authEmail.trim(), authPassword, authSignupMode) }
+                                            .onSuccess { session ->
+                                                val token = session.optString("access_token")
+                                                if (token.isNotBlank()) {
+                                                    accessToken = token
+                                                    signedInEmail = session.optJSONObject("user")?.optString("email").orEmpty().ifBlank { authEmail.trim() }
+                                                    authPassword = ""
+                                                    authError = ""
+                                                    notice = if (bn) "লগইন সফল হয়েছে।" else "Signed in successfully."
+                                                } else {
+                                                    authError = if (bn) "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে লগইন করুন।" else "Account created. Verify your email, then sign in."
+                                                }
+                                            }
+                                            .onFailure { authError = it.message ?: "Authentication failed." }
+                                        authLoading = false
+                                    }
+                                }
+                                if (authLoading) CircularProgressIndicator(color = Blue)
+                                if (authError.isNotBlank()) Text(authError, color = Color(0xFFFFB4A8))
+                                Text(if (bn) "Google লগইন পরে যুক্ত হবে।" else "Google sign-in will be added after OAuth setup.", color = Muted, fontSize = 11.sp)
+                            } else {
+                                Text((if (bn) "লগইন করা আছে: " else "Signed in as: ") + signedInEmail, color = Color(0xFF9ED0FF))
+                                Button(enabled = !loadOrders, onClick = { loadOrders = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আমার অর্ডার দেখুন" else "Load my orders") }
+                                LaunchedEffect(loadOrders) {
+                                    if (loadOrders) {
+                                        runCatching { supabaseRequest("GET", "rest/v1/orders?select=id,status,total_bdt,created_at&order=created_at.desc&limit=20", null, accessToken) }
+                                            .onSuccess { raw ->
+                                                val arr = org.json.JSONArray(raw)
+                                                ordersText = if (arr.length() == 0) (if (bn) "এখনো কোনো অর্ডার নেই।" else "No orders yet.") else buildString {
+                                                    for (i in 0 until arr.length()) {
+                                                        val order = arr.getJSONObject(i)
+                                                        append("• ").append(order.optString("status")).append(" — ৳").append(order.optString("total_bdt")).append("\n")
+                                                    }
+                                                }
+                                            }.onFailure { ordersText = it.message ?: "Could not load orders." }
+                                        loadOrders = false
+                                    }
+                                }
+                                if (ordersText.isNotBlank()) Text(ordersText, color = Muted)
+                                OutlinedButton(onClick = {
+                                    accessToken = ""
+                                    signedInEmail = ""
+                                    ordersText = ""
+                                    prefs.edit().remove("access_token").remove("signed_email").apply()
+                                    notice = if (bn) "লগআউট হয়েছে।" else "Signed out."
+                                }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "লগআউট" else "Sign out") }
+                            }
+                        }
+                    }
                 }
                 if (notice.isNotBlank()) Text(notice, color = Color(0xFF9ED0FF), fontSize = 12.sp, modifier = Modifier.padding(10.dp))
             }
