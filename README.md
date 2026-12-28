@@ -51,11 +51,12 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 ## Backend setup
 
 1. Create a Supabase project.
-2. Apply SQL migrations in `supabase/migrations/` using the Supabase SQL editor or Supabase CLI.
-3. Configure Google OAuth redirect URLs in Supabase and Google Cloud.
-4. Configure Storage buckets and policies for product media and chat attachments.
-5. Implement trusted Edge Functions for checkout, price/stock validation, payment initiation and verification, seller approval, refunds, and order state transitions.
-6. Add secrets only to Supabase/GitHub secret stores; never commit them to this repository.
+2. Add GitHub repository Actions secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon/publishable key only; never add the service-role key to the website or Android app).
+3. Apply SQL migrations in `supabase/migrations/` using the Supabase SQL editor or Supabase CLI.
+4. Configure Google OAuth redirect URLs in Supabase and Google Cloud.
+5. Configure Storage buckets and policies for product media and chat attachments (migration 0002 creates the buckets/policies).
+6. Deploy Edge Functions with the Supabase CLI. The initial `create-checkout` function creates validated orders; online payment initiation and provider verification still require merchant credentials and webhook functions.
+7. Add provider secrets only to Supabase Edge Function secrets; never commit them to this repository.
 
 ## Security and launch gates
 
