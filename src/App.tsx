@@ -55,6 +55,18 @@ export default function App() {
   const [sellerBusinessName, setSellerBusinessName] = useState("");
   const [sellerPhone, setSellerPhone] = useState("");
   const [sellerDistrict, setSellerDistrict] = useState("");
+  const [sellerOwnerName, setSellerOwnerName] = useState("");
+  const [sellerBusinessType, setSellerBusinessType] = useState("individual");
+  const [sellerCategories, setSellerCategories] = useState("");
+  const [sellerDescription, setSellerDescription] = useState("");
+  const [sellerAddress, setSellerAddress] = useState("");
+  const [sellerUpazila, setSellerUpazila] = useState("");
+  const [sellerTradeLicense, setSellerTradeLicense] = useState("not_required");
+  const [sellerOnlineUrl, setSellerOnlineUrl] = useState("");
+  const [sellerFulfillment, setSellerFulfillment] = useState("both");
+  const [sellerReturnPolicy, setSellerReturnPolicy] = useState("");
+  const [sellerExpectedOrders, setSellerExpectedOrders] = useState("1-10");
+  const [sellerAgreement, setSellerAgreement] = useState(false);
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
 
   const bn = language === "bn";
@@ -150,6 +162,18 @@ export default function App() {
       business_name: sellerBusinessName.trim(),
       contact_phone: sellerPhone.trim(),
       district: sellerDistrict.trim(),
+      owner_full_name: sellerOwnerName.trim(),
+      business_type: sellerBusinessType,
+      product_categories: sellerCategories.trim(),
+      business_description: sellerDescription.trim(),
+      business_address: sellerAddress.trim(),
+      upazila: sellerUpazila.trim(),
+      trade_license_status: sellerTradeLicense,
+      online_presence_url: sellerOnlineUrl.trim() || null,
+      fulfillment_method: sellerFulfillment,
+      return_policy: sellerReturnPolicy.trim(),
+      expected_monthly_orders: sellerExpectedOrders,
+      seller_agreement_accepted: sellerAgreement,
     });
     setSellerSubmitting(false);
     if (error) {
@@ -163,6 +187,18 @@ export default function App() {
     setSellerBusinessName("");
     setSellerPhone("");
     setSellerDistrict("");
+    setSellerOwnerName("");
+    setSellerBusinessType("individual");
+    setSellerCategories("");
+    setSellerDescription("");
+    setSellerAddress("");
+    setSellerUpazila("");
+    setSellerTradeLicense("not_required");
+    setSellerOnlineUrl("");
+    setSellerFulfillment("both");
+    setSellerReturnPolicy("");
+    setSellerExpectedOrders("1-10");
+    setSellerAgreement(false);
     announce(bn
       ? "আবেদন জমা হয়েছে। ৳৯৯ যাচাইকরণ পেমেন্ট চালু হলে পরবর্তী ধাপ সম্পন্ন হবে।"
       : "Application submitted. The ৳99 verification payment step still needs to be activated.");
