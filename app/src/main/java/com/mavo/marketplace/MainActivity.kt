@@ -102,6 +102,13 @@ private fun MavoApp() {
     var deliveryAddress by remember { mutableStateOf("") }
     var checkoutRequested by remember { mutableStateOf(false) }
     var checkoutBusy by remember { mutableStateOf(false) }
+    var startChatProductId by remember { mutableStateOf("") }
+    var activeConversationId by remember { mutableStateOf("") }
+    var conversationRows by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var messageRows by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var chatDraft by remember { mutableStateOf("") }
+    var loadConversationsRequested by remember { mutableStateOf(false) }
+    var sendMessageRequested by remember { mutableStateOf(false) }
 
     var catalog by remember { mutableStateOf(demoProducts) }
     var catalogLoading by remember { mutableStateOf(true) }
@@ -202,6 +209,24 @@ private fun MavoApp() {
                                 Button(onClick = { cart = cart + (p.id to ((cart[p.id] ?: 0) + 1)); notice = if (bn) "কার্টে যোগ হয়েছে (ডিভাইসে)" else "Added to local cart" }, modifier = Modifier.weight(1f)) { Text(if (bn) "কার্টে যোগ করুন" else "Add to cart") }
                             }
                             Text(if (p.id.startsWith("demo-")) { if (bn) "নমুনা পণ্য—এটি দিয়ে অর্ডার করা যাবে না।" else "Sample listing — ordering is not available for this item." } else { if (bn) "সার্ভারের পণ্য। অর্ডার চালু করতে লগইন ও চেকআউট প্রয়োজন।" else "Live listing. Sign-in and checkout are required to order." }, color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            if (!p.id.startsWith("demo-")) {
+                                OutlinedButton(enabled = accessToken.isNotBlank(), onClick = { startChatProductId = p.id }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (bn) "বিক্রেতাকে মেসেজ করুন" else "Message seller")
+                                }
+                            }
+                            LaunchedEffect(startChatProductId) {
+                                if (startChatProductId.isNotBlank()) {
+                                    runCatching {
+                                        supabaseRequest("POST", "rest/v1/rpc/start_product_conversation", JSONObject().put("p_product_id", startChatProductId), accessToken)
+                                    }.onSuccess { raw ->
+                                        activeConversationId = raw.trim().trim('"')
+                                        tab = "Inbox"
+                                        opened = null
+                                        loadConversationsRequested = true
+                                    }.onFailure { notice = it.message ?: "Could not start conversation." }
+                                    startChatProductId = ""
+                                }
+                            }
                         }
                     }
                     tab == "Home" || tab == "Explore" || tab == "Wishlist" -> {
