@@ -1,6 +1,11 @@
 package com.mavo.marketplace
 
 import android.os.Bundle
+import android.content.Context
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
@@ -31,14 +36,14 @@ private val Blue = Color(0xFF1677FF)
 private val Panel = Color(0xFF10233D)
 private val Muted = Color(0xFFB7C7DC)
 
-data class DemoProduct(val id: Int, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String)
-private val products = listOf(
-    DemoProduct(1,"Handmade jute bag","হাতে তৈরি পাটের ব্যাগ",650,"👜","Rangpur Crafts","Fashion","ফ্যাশন","দেশীয় পাট দিয়ে তৈরি একটি ব্যবহারযোগ্য ব্যাগ।"),
-    DemoProduct(2,"Cotton panjabi","সুতি পাঞ্জাবি",1250,"👔","Deshi Wear","Fashion","ফ্যাশন","আরামদায়ক সুতি কাপড়ের পাঞ্জাবি।"),
-    DemoProduct(3,"Terracotta vase","মাটির ফুলদানি",480,"🏺","Mrittika Studio","Home","ঘর সাজানো","হাতে তৈরি মাটির ফুলদানি।"),
-    DemoProduct(4,"Wireless earbuds","ওয়্যারলেস ইয়ারবাড",1890,"🎧","Gadget Point","Electronics","ইলেকট্রনিক্স","ওয়্যারলেস অডিও ডিভাইসের ডেমো তালিকা।"),
-    DemoProduct(5,"Nakshi kantha","নকশি কাঁথা",2200,"🧵","Maa's Stitch","Home","ঘর সাজানো","নকশা করা ঐতিহ্যবাহী কাঁথা।"),
-    DemoProduct(6,"Organic honey","খাঁটি মধু",550,"🍯","Pure Village","Food","খাবার","৫০০ গ্রামের মধুর ডেমো তালিকা।")
+data class DemoProduct(val id: String, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String)
+private val demoProducts = listOf(
+    DemoProduct("demo-1","Handmade jute bag","হাতে তৈরি পাটের ব্যাগ",650,"👜","Rangpur Crafts","Fashion","ফ্যাশন","দেশীয় পাট দিয়ে তৈরি একটি ব্যবহারযোগ্য ব্যাগ।"),
+    DemoProduct("demo-2","Cotton panjabi","সুতি পাঞ্জাবি",1250,"👔","Deshi Wear","Fashion","ফ্যাশন","আরামদায়ক সুতি কাপড়ের পাঞ্জাবি।"),
+    DemoProduct("demo-3","Terracotta vase","মাটির ফুলদানি",480,"🏺","Mrittika Studio","Home","ঘর সাজানো","হাতে তৈরি মাটির ফুলদানি।"),
+    DemoProduct("demo-4","Wireless earbuds","ওয়্যারলেস ইয়ারবাড",1890,"🎧","Gadget Point","Electronics","ইলেকট্রনিক্স","ওয়্যারলেস অডিও ডিভাইসের ডেমো তালিকা।"),
+    DemoProduct("demo-5","Nakshi kantha","নকশি কাঁথা",2200,"🧵","Maa's Stitch","Home","ঘর সাজানো","নকশা করা ঐতিহ্যবাহী কাঁথা।"),
+    DemoProduct("demo-6","Organic honey","খাঁটি মধু",550,"🍯","Pure Village","Food","খাবার","৫০০ গ্রামের মধুর ডেমো তালিকা।")
 )
 
 class MainActivity : ComponentActivity() {
@@ -50,12 +55,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MavoApp() {
-    var bn by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("mavo_local", Context.MODE_PRIVATE) }
+    var bn by remember { mutableStateOf(prefs.getBoolean("bn", true)) }
     var tab by remember { mutableStateOf("Home") }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
-    var saved by remember { mutableStateOf(setOf<Int>()) }
-    var cart by remember { mutableStateOf(mapOf<Int, Int>()) }
+    var saved by remember { mutableStateOf(prefs.getStringSet("saved", emptySet())?.toSet() ?: emptySet()) }
+    var cart by remember { mutableStateOf(prefs.getString("cart", "")?.split(",")?.mapNotNull { part -> val bits = part.split(":"); if (bits.size == 2) bits[0] to (bits[1].toIntOrNull() ?: 0) else null }?.toMap() ?: emptyMap()) }
     var opened by remember { mutableStateOf<DemoProduct?>(null) }
     var notice by remember { mutableStateOf("") }
     var storeName by remember { mutableStateOf("") }
@@ -76,7 +83,32 @@ private fun MavoApp() {
     var returnPolicy by remember { mutableStateOf("") }
     var sellerAgreement by remember { mutableStateOf(false) }
 
-    val context = LocalContext.current
+    var catalog by remember { mutableStateOf(demoProducts) }
+    var catalogLoading by remember { mutableStateOf(true) }
+    var catalogMessage by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val result = runCatching { fetchActiveProducts() }
+        val remote = result.getOrNull().orEmpty()
+        if (remote.isNotEmpty()) {
+            catalog = remote
+            catalogMessage = if (bn) "সার্ভার থেকে পণ্য দেখানো হচ্ছে" else "Showing live products from MAVO"
+        } else {
+            catalog = demoProducts
+            catalogMessage = if (result.isFailure) {
+                if (bn) "সার্ভার পাওয়া যায়নি—নমুনা পণ্য দেখানো হচ্ছে" else "Server unavailable — showing sample products"
+            } else {
+                if (bn) "এখনো কোনো সক্রিয় পণ্য নেই—নমুনা পণ্য দেখানো হচ্ছে" else "No active listings yet — showing sample products"
+            }
+        }
+        catalogLoading = false
+    }
+    LaunchedEffect(saved, cart, bn) {
+        prefs.edit()
+            .putStringSet("saved", saved)
+            .putString("cart", cart.entries.joinToString(",") { "${it.key}:${it.value}" })
+            .putBoolean("bn", bn)
+            .apply()
+    }
     val locationJson = remember { runCatching { context.assets.open("bangladesh_locations.json").bufferedReader().use { JSONObject(it.readText()) } }.getOrNull() }
     val locationDistricts = remember(locationJson) {
         val array = locationJson?.optJSONArray("districts")
@@ -99,7 +131,7 @@ private fun MavoApp() {
         }
     }
 
-    val filtered = products.filter { p ->
+    val filtered = catalog.filter { p ->
         (p.en + " " + p.bn + " " + p.seller).contains(query, true) &&
         (category == "All" || p.category == category) &&
         (tab != "Wishlist" || saved.contains(p.id))
@@ -136,7 +168,7 @@ private fun MavoApp() {
                                 OutlinedButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }, modifier = Modifier.weight(1f)) { Text(if (saved.contains(p.id)) { if (bn) "সংরক্ষিত" else "Saved" } else { if (bn) "পছন্দে রাখুন" else "Wishlist" }) }
                                 Button(onClick = { cart = cart + (p.id to ((cart[p.id] ?: 0) + 1)); notice = if (bn) "কার্টে যোগ হয়েছে (ডিভাইসে)" else "Added to local cart" }, modifier = Modifier.weight(1f)) { Text(if (bn) "কার্টে যোগ করুন" else "Add to cart") }
                             }
-                            Text(if (bn) "ডেমো পণ্য—এখনো অর্ডার বা পেমেন্ট করা যাবে না।" else "Demo product only. Checkout and payment are not available.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            Text(if (p.id.startsWith("demo-")) { if (bn) "নমুনা পণ্য—এটি দিয়ে অর্ডার করা যাবে না।" else "Sample listing — ordering is not available for this item." } else { if (bn) "সার্ভারের পণ্য। অর্ডার চালু করতে লগইন ও চেকআউট প্রয়োজন।" else "Live listing. Sign-in and checkout are required to order." }, color = Color(0xFFFFD18A), fontSize = 12.sp)
                         }
                     }
                     tab == "Home" || tab == "Explore" || tab == "Wishlist" -> {
@@ -150,7 +182,7 @@ private fun MavoApp() {
                                     }
                                 }
                             }
-                            Text(if (bn) "ডেমো পণ্য • বিস্তারিত দেখতে চাপ দিন" else "Demo products • tap to view details", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
+                            Text((if (catalogLoading) (if (bn) "পণ্য লোড হচ্ছে…" else "Loading products…") else catalogMessage) + " • " + (if (bn) "বিস্তারিত দেখতে চাপ দিন" else "tap to view details"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
                             if (filtered.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (bn) "কোনো পণ্য পাওয়া যায়নি" else "No products found", color = Muted) }
                             else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
                                 items(filtered, key = { it.id }) { p ->
@@ -171,14 +203,14 @@ private fun MavoApp() {
                         }
                     }
                     tab == "Cart" -> {
-                        val total = products.sumOf { it.price * (cart[it.id] ?: 0) }
+                        val total = catalog.sumOf { it.price * (cart[it.id] ?: 0) }
                         Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text(if (bn) "আপনার কার্ট" else "Your cart", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                             if (cart.isEmpty()) Text(if (bn) "কার্ট খালি। পণ্য থেকে কার্টে যোগ করুন।" else "Cart is empty. Add a product first.", color = Muted, modifier = Modifier.padding(top = 18.dp))
                             else {
                                 LazyColumn(Modifier.weight(1f)) {
                                     items(cart.keys.toList()) { id ->
-                                        val p = products.first { it.id == id }
+                                        val p = catalog.first { it.id == id }
                                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(p.emoji, fontSize = 28.sp)
                                             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Text(if (bn) p.bn else p.en, color = Color.White); Text("৳" + p.price + " × " + cart[id], color = Muted) }
@@ -244,6 +276,44 @@ private fun MavoApp() {
     }
 }
 
+private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispatchers.IO) {
+    val base = BuildConfig.SUPABASE_URL.trimEnd('/')
+    val key = BuildConfig.SUPABASE_ANON_KEY
+    if (base.isBlank() || key.isBlank()) return@withContext emptyList()
+    val endpoint = URL("$base/rest/v1/products?select=id,name,description,selling_price_bdt,stores(name),categories(name_en,name_bn)&status=eq.active&order=created_at.desc&limit=100")
+    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 12000
+        readTimeout = 12000
+        setRequestProperty("apikey", key)
+        setRequestProperty("Authorization", "Bearer $key")
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        if (connection.responseCode !in 200..299) throw IllegalStateException("MAVO catalog request failed (${connection.responseCode})")
+        val json = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = org.json.JSONArray(json)
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                val store = item.optJSONObject("stores")
+                val category = item.optJSONObject("categories")
+                val catEn = category?.optString("name_en").orEmpty().ifBlank { "Other" }
+                val catBn = category?.optString("name_bn").orEmpty().ifBlank { "অন্যান্য" }
+                val price = item.optDouble("selling_price_bdt", 0.0).toInt()
+                if (price > 0) add(DemoProduct(
+                    id = item.getString("id"),
+                    en = item.optString("name", "MAVO product"),
+                    bn = item.optString("name", "MAVO পণ্য"),
+                    price = price,
+                    emoji = when { catEn.contains("fashion", true) || catBn.contains("পোশাক") -> "👕"; catEn.contains("food", true) || catBn.contains("খাবার") -> "🥬"; catEn.contains("elect", true) || catBn.contains("ইলেক") -> "📱"; catEn.contains("home", true) || catBn.contains("ঘর") -> "🏠"; else -> "🛍️" },
+                    seller = store?.optString("name").orEmpty().ifBlank { "MAVO Seller" },
+                    category = catEn, categoryBn = catBn, detail = item.optString("description", "")
+                ))
+            }
+        }
+    } finally { connection.disconnect() }
+}
 @Composable
 private fun InfoPanel(title: String, message: String, bangla: Boolean) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
