@@ -404,7 +404,69 @@ private fun MavoApp() {
                             Text(if (bn) "পরবর্তী ধাপে Google লগইন ও সার্ভার সংযোগের পর আবেদন জমা এবং ৳৯৯ যাচাইকরণ ফি যুক্ত হবে। এখন কোনো টাকা কাটা হবে না।" else "Application submission and the ৳99 verification fee will be added after Google sign-in and backend setup. No payment is taken now.", color = Color(0xFFFFD18A), fontSize = 12.sp)
                         }
                     }
-                    tab == "Inbox" -> InfoPanel(if (bn) "ইনবক্স" else "Inbox", if (bn) "বাস্তব চ্যাট চালু করতে লগইন ও সার্ভার সংযোগ প্রয়োজন। এই সংস্করণে মেসেজ পাঠানো যাবে না।" else "Live chat requires sign-in and backend integration. Messaging is not enabled yet.", bn)
+                    tab == "Inbox" -> {
+                        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (bn) "ইনবক্স" else "Inbox", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            if (accessToken.isBlank()) {
+                                Text(if (bn) "মেসেজ দেখতে ও পাঠাতে প্রোফাইল থেকে লগইন করুন।" else "Sign in from Profile to view and send messages.", color = Muted)
+                            } else {
+                                OutlinedButton(onClick = { loadConversationsRequested = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "কথোপকথন রিফ্রেশ করুন" else "Refresh conversations") }
+                                LaunchedEffect(loadConversationsRequested) {
+                                    if (loadConversationsRequested) {
+                                        runCatching { supabaseRequest("GET", "rest/v1/conversations?select=id,buyer_id,seller_id,product_id,created_at&order=created_at.desc", null, accessToken) }
+                                            .onSuccess { raw ->
+                                                val arr = org.json.JSONArray(raw)
+                                                conversationRows = (0 until arr.length()).map { arr.getJSONObject(it) }
+                                            }.onFailure { notice = it.message ?: "Could not load conversations." }
+                                        loadConversationsRequested = false
+                                    }
+                                }
+                                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    items(conversationRows, key = { it.optString("id") }) { convo ->
+                                        val id = convo.optString("id")
+                                        Card(Modifier.fillMaxWidth().clickable { activeConversationId = id }, colors = CardDefaults.cardColors(containerColor = if (activeConversationId == id) Color(0xFF183B64) else Panel)) {
+                                            Column(Modifier.padding(10.dp)) {
+                                                Text(if (bn) "কথোপকথন" else "Conversation", color = Color.White, fontWeight = FontWeight.Bold)
+                                                Text(id, color = Muted, fontSize = 10.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                if (activeConversationId.isNotBlank()) {
+                                    LaunchedEffect(activeConversationId) {
+                                        runCatching { supabaseRequest("GET", "rest/v1/messages?select=id,sender_id,body,created_at&conversation_id=eq.$activeConversationId&order=created_at.asc", null, accessToken) }
+                                            .onSuccess { raw ->
+                                                val arr = org.json.JSONArray(raw)
+                                                messageRows = (0 until arr.length()).map { arr.getJSONObject(it) }
+                                            }.onFailure { notice = it.message ?: "Could not load messages." }
+                                    }
+                                    Text(if (bn) "মেসেজ" else "Messages", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        messageRows.forEach { msg ->
+                                            Text(msg.optString("body"), color = Color.White, modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(9.dp))
+                                        }
+                                    }
+                                    OutlinedTextField(chatDraft, { chatDraft = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "মেসেজ লিখুন" else "Write a message") }, maxLines = 3)
+                                    Button(enabled = chatDraft.isNotBlank() && !sendMessageRequested, onClick = { sendMessageRequested = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "পাঠান" else "Send") }
+                                    LaunchedEffect(sendMessageRequested) {
+                                        if (sendMessageRequested) {
+                                            runCatching {
+                                                val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, accessToken))
+                                                val payload = JSONObject().put("conversation_id", activeConversationId).put("sender_id", user.getString("id")).put("body", chatDraft.trim())
+                                                supabaseRequest("POST", "rest/v1/messages", payload, accessToken, "return=minimal")
+                                            }.onSuccess {
+                                                chatDraft = ""
+                                                val raw = supabaseRequest("GET", "rest/v1/messages?select=id,sender_id,body,created_at&conversation_id=eq.$activeConversationId&order=created_at.asc", null, accessToken)
+                                                val arr = org.json.JSONArray(raw)
+                                                messageRows = (0 until arr.length()).map { arr.getJSONObject(it) }
+                                            }.onFailure { notice = it.message ?: "Message could not be sent." }
+                                            sendMessageRequested = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     else -> {
                         Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(if (bn) "আপনার অ্যাকাউন্ট" else "Your account", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
