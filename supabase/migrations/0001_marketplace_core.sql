@@ -70,12 +70,18 @@ create table public.products (
   description text not null default '',
   category_id uuid references public.categories(id),
   post_type public.product_post_type not null,
-  cost_price_bdt numeric(12,2) check (cost_price_bdt is null or cost_price_bdt >= 0),
   selling_price_bdt numeric(12,2) not null check (selling_price_bdt > 0),
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
   sku text,
   status public.product_status not null default 'draft',
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Seller-only cost data is isolated so public product reads cannot expose it.
+create table public.seller_product_costs (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  cost_price_bdt numeric(12,2) not null check (cost_price_bdt >= 0),
   updated_at timestamptz not null default now()
 );
 
@@ -240,6 +246,8 @@ alter table public.stores enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.product_media enable row level security;
+alter table public.seller_product_costs enable row level security;
+alter table public.product_variants enable row level security;
 alter table public.product_variants enable row level security;
 alter table public.saved_stores enable row level security;
 alter table public.wishlists enable row level security;
@@ -264,6 +272,9 @@ create policy "owners update store" on public.stores for update to authenticated
 create policy "public read categories" on public.categories for select using (is_active = true or public.has_role('admin'));
 create policy "public read active products" on public.products for select using (status = 'active' or public.is_store_owner(store_id) or public.has_role('admin'));
 create policy "owners manage products" on public.products for all to authenticated using (public.is_store_owner(store_id) or public.has_role('admin')) with check (public.is_store_owner(store_id) or public.has_role('admin'));
+create policy "seller cost visible only to owner or admin" on public.seller_product_costs for select to authenticated using (exists(select 1 from public.products p where p.id = product_id and (public.is_store_owner(p.store_id) or public.has_role('admin'))));
+create policy "seller manages own product costs" on public.seller_product_costs for all to authenticated using (exists(select 1 from public.products p where p.id = product_id and public.is_store_owner(p.store_id))) with check (exists(select 1 from public.products p where p.id = product_id and public.is_store_owner(p.store_id)));
+create policy "owners manage variants" on public.product_variants for all to authenticated using (exists(select 1 from public.products p where p.id = product_id and (public.is_store_owner(p.store_id) or public.has_role('admin')))) with check (exists(select 1 from public.products p where p.id = product_id and (public.is_store_owner(p.store_id) or public.has_role('admin'))));
 create policy "media follows product visibility" on public.product_media for select using (exists(select 1 from public.products p where p.id = product_id and (p.status = 'active' or public.is_store_owner(p.store_id) or public.has_role('admin'))));
 create policy "owners manage media" on public.product_media for all to authenticated using (exists(select 1 from public.products p where p.id = product_id and (public.is_store_owner(p.store_id) or public.has_role('admin')))) with check (exists(select 1 from public.products p where p.id = product_id and (public.is_store_owner(p.store_id) or public.has_role('admin'))));
 create policy "users manage own wishlist" on public.wishlists for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
