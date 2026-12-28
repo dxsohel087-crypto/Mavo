@@ -350,7 +350,7 @@ create table if not exists public.cart_items (
 create table if not exists public.seller_auto_replies (
   store_id uuid primary key references public.stores(id) on delete cascade,
   enabled boolean not null default false,
-  message text not null default 'Thank you for contacting our store. We will reply soon.'
+  message text not null default $mavo$Thank you for contacting our store. We will reply soon.$mavo$
     check (char_length(message) between 1 and 1000),
   updated_at timestamptz not null default now()
 );
