@@ -61,7 +61,7 @@ private fun MavoApp() {
     var tab by remember { mutableStateOf("Home") }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
-    var saved by remember { mutableStateOf(prefs.getStringSet("saved", emptySet())?.toSet() ?: emptySet()) }
+    var saved by remember { mutableStateOf(prefs.getStringSet("saved", mutableSetOf<String>())?.toSet() ?: emptySet()) }
     var cart by remember { mutableStateOf(prefs.getString("cart", "")?.split(",")?.mapNotNull { part -> val bits = part.split(":"); if (bits.size == 2) bits[0] to (bits[1].toIntOrNull() ?: 0) else null }?.toMap() ?: emptyMap()) }
     var opened by remember { mutableStateOf<DemoProduct?>(null) }
     var notice by remember { mutableStateOf("") }
@@ -104,7 +104,7 @@ private fun MavoApp() {
     }
     LaunchedEffect(saved, cart, bn) {
         prefs.edit()
-            .putStringSet("saved", saved)
+            .putStringSet("saved", saved.toMutableSet())
             .putString("cart", cart.entries.joinToString(",") { "${it.key}:${it.value}" })
             .putBoolean("bn", bn)
             .apply()
