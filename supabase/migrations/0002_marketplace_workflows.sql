@@ -17,6 +17,47 @@ create table if not exists public.seller_auto_replies (
   updated_at timestamptz not null default now()
 );
 
+alter table public.product_media
+  add column if not exists duration_seconds integer;
+alter table public.product_media
+  drop constraint if exists product_media_duration_check;
+alter table public.product_media
+  add constraint product_media_duration_check
+  check (duration_seconds is null or duration_seconds between 1 and 30);
+
+create or replace function public.validate_product_publish()
+returns trigger language plpgsql set search_path = public
+as $
+declare
+  media_count integer;
+  photo_count integer;
+  video_count integer;
+  video_duration integer;
+begin
+  if new.status = 'active' then
+    select count(*),
+           count(*) filter (where media_kind = 'photo'),
+           count(*) filter (where media_kind = 'video'),
+           max(duration_seconds) filter (where media_kind = 'video')
+      into media_count, photo_count, video_count, video_duration
+      from public.product_media where product_id = new.id;
+
+    if new.post_type = 'photo' and (photo_count < 1 or photo_count > 5 or video_count <> 0) then
+      raise exception 'Publish a photo listing with 1 to 5 photos only.';
+    end if;
+    if new.post_type = 'video' and (video_count <> 1 or photo_count <> 0 or video_duration is null or video_duration > 30) then
+      raise exception 'Publish a video listing with exactly one video up to 30 seconds.';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists product_publish_media_guard on public.products;
+create trigger product_publish_media_guard
+  before insert or update of status, post_type on public.products
+  for each row execute function public.validate_product_publish();
+
 create index if not exists cart_items_user_idx on public.cart_items(user_id);
 create index if not exists notifications_user_created_idx on public.notifications(user_id, created_at desc);
 create index if not exists conversations_buyer_idx on public.conversations(buyer_id, created_at desc);
@@ -250,6 +291,48 @@ $$;
 
 revoke all on function public.admin_approve_seller(uuid) from public, anon, authenticated;
 grant execute on function public.admin_approve_seller(uuid) to authenticated;
+
+-- Controlled order state transitions: clients cannot write order status directly.
+create or replace function public.transition_order_status(p_order_id uuid, p_new_status public.order_status)
+returns public.order_status language plpgsql security definer set search_path = public
+as $
+declare
+  v_order public.orders%rowtype;
+  v_allowed boolean := false;
+  v_actor uuid := auth.uid();
+  v_message text;
+begin
+  if v_actor is null then raise exception 'Sign in is required.'; end if;
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then raise exception 'Order not found.'; end if;
+
+  if public.has_role('admin') then
+    v_allowed := true;
+  elsif v_order.buyer_id = v_actor then
+    v_allowed := (p_new_status = 'cancelled' and v_order.status in ('pending_payment','confirmed'))
+      or (p_new_status = 'delivered' and v_order.status = 'shipped');
+  elsif public.is_store_owner(v_order.store_id) then
+    v_allowed := (v_order.status = 'confirmed' and p_new_status = 'accepted')
+      or (v_order.status = 'accepted' and p_new_status = 'processing')
+      or (v_order.status = 'processing' and p_new_status = 'ready_for_delivery')
+      or (v_order.status = 'ready_for_delivery' and p_new_status = 'shipped');
+  end if;
+
+  if not v_allowed then raise exception 'You are not allowed to make this order status change.'; end if;
+
+  update public.orders set status = p_new_status where id = p_order_id;
+  v_message := 'Order status updated to ' || replace(p_new_status::text, '_', ' ') || '.';
+  insert into public.notifications(user_id, title, body)
+    values (v_order.buyer_id, 'MAVO order update', v_message);
+  insert into public.notifications(user_id, title, body)
+    select s.owner_id, 'MAVO order update', v_message
+    from public.stores s where s.id = v_order.store_id and s.owner_id <> v_actor;
+  return p_new_status;
+end;
+$;
+
+revoke all on function public.transition_order_status(uuid,public.order_status) from public, anon;
+grant execute on function public.transition_order_status(uuid,public.order_status) to authenticated;
 
 -- Supabase Storage buckets. Product media: public read, owner upload/update/delete
 -- only within a folder named with their authenticated user UUID.
