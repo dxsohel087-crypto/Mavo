@@ -94,6 +94,14 @@ private fun MavoApp() {
     var loadOrders by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf("") }
     var ordersText by remember { mutableStateOf("") }
+    var recipientName by remember { mutableStateOf("") }
+    var deliveryPhone by remember { mutableStateOf("") }
+    var deliveryDivision by remember { mutableStateOf("") }
+    var deliveryDistrict by remember { mutableStateOf("") }
+    var deliveryUpazila by remember { mutableStateOf("") }
+    var deliveryAddress by remember { mutableStateOf("") }
+    var checkoutRequested by remember { mutableStateOf(false) }
+    var checkoutBusy by remember { mutableStateOf(false) }
 
     var catalog by remember { mutableStateOf(demoProducts) }
     var catalogLoading by remember { mutableStateOf(true) }
@@ -249,7 +257,55 @@ private fun MavoApp() {
                                     }
                                 }
                                 Text((if (bn) "মোট: ৳" else "Total: ৳") + total, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text(if (bn) "চেকআউট/পেমেন্ট এখনো চালু হয়নি।" else "Checkout and payment are not enabled yet.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                                if (accessToken.isBlank()) {
+                                    Text(if (bn) "অর্ডার করতে আগে প্রোফাইল থেকে লগইন করুন।" else "Sign in from Profile to place an order.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                                } else {
+                                    Text(if (bn) "ক্যাশ অন ডেলিভারি ঠিকানা" else "Cash on delivery address", color = Color.White, fontWeight = FontWeight.Bold)
+                                    OutlinedTextField(recipientName, { recipientName = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "গ্রাহকের নাম" else "Recipient name") }, singleLine = true)
+                                    OutlinedTextField(deliveryPhone, { deliveryPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "মোবাইল নম্বর" else "Phone number") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+                                    OutlinedTextField(deliveryDivision, { deliveryDivision = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "বিভাগ" else "Division") }, singleLine = true)
+                                    OutlinedTextField(deliveryDistrict, { deliveryDistrict = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "জেলা" else "District") }, singleLine = true)
+                                    OutlinedTextField(deliveryUpazila, { deliveryUpazila = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "উপজেলা/থানা" else "Upazila / Thana") }, singleLine = true)
+                                    OutlinedTextField(deliveryAddress, { deliveryAddress = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (bn) "বাড়ি/রাস্তা/এলাকার ঠিকানা" else "House / road / area address") }, minLines = 2)
+                                    Button(
+                                        enabled = !checkoutBusy && recipientName.isNotBlank() && deliveryPhone.filter { it.isDigit() }.length >= 11 && deliveryDivision.isNotBlank() && deliveryDistrict.isNotBlank() && deliveryUpazila.isNotBlank() && deliveryAddress.isNotBlank() && cart.keys.all { it.matches(Regex("[0-9a-fA-F-]{36}")) },
+                                        onClick = { checkoutRequested = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(if (bn) "ক্যাশ অন ডেলিভারি অর্ডার করুন" else "Place cash on delivery order") }
+                                    if (checkoutBusy) CircularProgressIndicator(color = Blue)
+                                    LaunchedEffect(checkoutRequested) {
+                                        if (checkoutRequested) {
+                                            checkoutBusy = true
+                                            runCatching {
+                                                val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, accessToken))
+                                                val addressPayload = JSONObject().apply {
+                                                    put("user_id", user.getString("id"))
+                                                    put("recipient_name", recipientName.trim())
+                                                    put("phone", deliveryPhone.trim())
+                                                    put("division", deliveryDivision.trim())
+                                                    put("district", deliveryDistrict.trim())
+                                                    put("upazila", deliveryUpazila.trim())
+                                                    put("address_line", deliveryAddress.trim())
+                                                    put("is_default", true)
+                                                }
+                                                val addressRaw = supabaseRequest("POST", "rest/v1/addresses", addressPayload, accessToken, "return=representation")
+                                                val addressId = org.json.JSONArray(addressRaw).getJSONObject(0).getString("id")
+                                                val itemsJson = org.json.JSONArray()
+                                                cart.forEach { (productId, quantity) -> itemsJson.put(JSONObject().put("product_id", productId).put("quantity", quantity)) }
+                                                val checkoutPayload = JSONObject().put("p_address_id", addressId).put("p_items", itemsJson).put("p_payment_method", "cod")
+                                                supabaseRequest("POST", "rest/v1/rpc/create_checkout_orders", checkoutPayload, accessToken)
+                                            }.onSuccess {
+                                                cart = emptyMap()
+                                                notice = if (bn) "অর্ডার সফল হয়েছে! অর্ডার তালিকা প্রোফাইলে দেখুন।" else "Order placed! View your orders in Profile."
+                                            }.onFailure {
+                                                notice = if (bn) "অর্ডার হয়নি: ${it.message}" else "Order failed: ${it.message}"
+                                            }
+                                            checkoutBusy = false
+                                            checkoutRequested = false
+                                        }
+                                    }
+                                    Text(if (bn) "শুধু ক্যাশ অন ডেলিভারি। অনলাইন পেমেন্ট এখনো চালু হয়নি।" else "Cash on delivery only. Online payments are not enabled yet.", color = Color(0xFFFFD18A), fontSize = 11.sp)
+                                }
                             }
                         }
                     }
