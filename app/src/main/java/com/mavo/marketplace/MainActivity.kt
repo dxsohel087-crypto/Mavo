@@ -82,6 +82,13 @@ private fun MavoApp() {
     var orderCapacity by remember { mutableStateOf("") }
     var returnPolicy by remember { mutableStateOf("") }
     var sellerAgreement by remember { mutableStateOf(false) }
+    var authEmail by remember { mutableStateOf(prefs.getString("auth_email", "") ?: "") }
+    var authPassword by remember { mutableStateOf("") }
+    var accessToken by remember { mutableStateOf(prefs.getString("access_token", "") ?: "") }
+    var signedInEmail by remember { mutableStateOf(prefs.getString("signed_email", "") ?: "") }
+    var authBusy by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf("") }
+    var ordersText by remember { mutableStateOf("") }
 
     var catalog by remember { mutableStateOf(demoProducts) }
     var catalogLoading by remember { mutableStateOf(true) }
@@ -102,12 +109,25 @@ private fun MavoApp() {
         }
         catalogLoading = false
     }
-    LaunchedEffect(saved, cart, bn) {
+    LaunchedEffect(saved, cart, bn, accessToken) {
         prefs.edit()
             .putStringSet("saved", saved.toMutableSet())
             .putString("cart", cart.entries.joinToString(",") { "${it.key}:${it.value}" })
             .putBoolean("bn", bn)
+            .putString("access_token", accessToken)
+            .putString("signed_email", signedInEmail)
+            .putString("auth_email", authEmail)
             .apply()
+        if (accessToken.isNotBlank()) runCatching { syncBuyerData(accessToken, saved, cart) }
+    }
+    LaunchedEffect(accessToken) {
+        if (accessToken.isNotBlank()) {
+            val verified = runCatching { supabaseRequest("GET", "auth/v1/user", null, accessToken) }.getOrNull()
+            if (verified == null) {
+                accessToken = ""
+                signedInEmail = ""
+            } else signedInEmail = JSONObject(verified).optString("email", signedInEmail)
+        }
     }
     val locationJson = remember { runCatching { context.assets.open("bangladesh_locations.json").bufferedReader().use { JSONObject(it.readText()) } }.getOrNull() }
     val locationDistricts = remember(locationJson) {
