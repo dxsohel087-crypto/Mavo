@@ -1,0 +1,106 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
+  ShoppingBag, SlidersHorizontal, Store, UserRound, X, MessageCircle,
+  Home, Compass, Plus, MapPin, ShieldCheck
+} from "lucide-react";
+
+type Product = {
+  id: number;
+  name: string;
+  nameBn: string;
+  price: number;
+  category: string;
+  categoryBn: string;
+  seller: string;
+  location: string;
+  tone: string;
+  symbol: string;
+  badge?: string;
+};
+
+const products: Product[] = [
+  { id: 1, name: "Handcrafted jute tote", nameBn: "হাতে তৈরি পাটের ব্যাগ", price: 650, category: "Fashion", categoryBn: "ফ্যাশন", seller: "Rangpur Crafts", location: "Rangpur", tone: "sand", symbol: "👜", badge: "Local made" },
+  { id: 2, name: "Classic cotton panjabi", nameBn: "ক্লাসিক সুতি পাঞ্জাবি", price: 1250, category: "Fashion", categoryBn: "ফ্যাশন", seller: "Deshi Wear", location: "Dhaka", tone: "blue", symbol: "👔" },
+  { id: 3, name: "Terracotta flower vase", nameBn: "মাটির ফুলদানি", price: 480, category: "Home", categoryBn: "ঘর সাজানো", seller: "Mrittika Studio", location: "Dinajpur", tone: "clay", symbol: "🏺", badge: "Handmade" },
+  { id: 4, name: "Wireless earbuds", nameBn: "ওয়্যারলেস ইয়ারবাড", price: 1890, category: "Electronics", categoryBn: "ইলেকট্রনিক্স", seller: "Gadget Point", location: "Dhaka", tone: "mint", symbol: "🎧" },
+  { id: 5, name: "Nakshi kantha", nameBn: "নকশি কাঁথা", price: 2200, category: "Home", categoryBn: "ঘর সাজানো", seller: "Maa's Stitch", location: "Jessore", tone: "rose", symbol: "🧵", badge: "Popular" },
+  { id: 6, name: "Organic honey 500g", nameBn: "খাঁটি মধু ৫০০ গ্রাম", price: 550, category: "Food", categoryBn: "খাবার", seller: "Pure Village", location: "Sylhet", tone: "honey", symbol: "🍯" },
+  { id: 7, name: "Minimal wrist watch", nameBn: "মিনিমাল হাতঘড়ি", price: 1450, category: "Electronics", categoryBn: "ইলেকট্রনিক্স", seller: "Time House", location: "Chattogram", tone: "slate", symbol: "⌚" },
+  { id: 8, name: "Bamboo desk organizer", nameBn: "বাঁশের ডেস্ক অর্গানাইজার", price: 390, category: "Home", categoryBn: "ঘর সাজানো", seller: "Green Craft", location: "Rangpur", tone: "leaf", symbol: "🎍" },
+];
+
+const categories = [
+  { en: "All", bn: "সব পণ্য", icon: "✦" },
+  { en: "Fashion", bn: "ফ্যাশন", icon: "✳" },
+  { en: "Electronics", bn: "ইলেকট্রনিক্স", icon: "⌁" },
+  { en: "Home", bn: "ঘর সাজানো", icon: "⌂" },
+  { en: "Food", bn: "খাবার", icon: "❋" },
+];
+
+const money = (amount: number) => new Intl.NumberFormat("en-BD").format(amount);
+
+export default function App() {
+  const [language, setLanguage] = useState<"bn" | "en">("bn");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [saved, setSaved] = useState<number[]>([]);
+  const [activeTab, setActiveTab] = useState("Home");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const bn = language === "bn";
+  const filtered = useMemo(() => products.filter((product) => {
+    const text = (product.name + " " + product.nameBn + " " + product.seller).toLowerCase();
+    return (category === "All" || product.category === category) && text.includes(query.toLowerCase());
+  }), [category, query]);
+
+  const toggleSaved = (id: number) => setSaved((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
+  const announce = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2600);
+  };
+
+  return (
+    <div className="app-shell">
+      <div className="top-strip"><span><ShieldCheck size={13} /> {bn ? "বাংলাদেশের জন্য তৈরি একটি মার্কেটপ্লেস" : "A marketplace made for Bangladesh"}</span><span>বাংলাদেশ · BDT ৳</span></div>
+      <header className="header">
+        <a className="brand" href="#" onClick={() => setActiveTab("Home")} aria-label="MAVO home"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a>
+        <div className="desktop-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "আপনি কী খুঁজছেন?" : "What are you looking for?"} /><button onClick={() => setCategory("All")}>{bn ? "খুঁজুন" : "Search"}</button></div>
+        <div className="header-actions">
+          <button className="language-btn" onClick={() => setLanguage(bn ? "en" : "bn")}>{bn ? "EN" : "বাংলা"} <ChevronDown size={14} /></button>
+          <button className="icon-btn desktop-only" aria-label="Notifications" onClick={() => announce(bn ? "নোটিফিকেশন শিগগিরই আসছে" : "Notifications are coming soon")}><Bell size={19} /></button>
+          <button className="login-btn" onClick={() => announce(bn ? "Google লগইন পরবর্তী ধাপে যুক্ত হবে" : "Google sign-in will be added in a later phase")}><UserRound size={17} /> {bn ? "লগইন" : "Sign in"}</button>
+          <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
+        </div>
+      </header>
+
+      {menuOpen && <div className="mobile-menu-panel"><button onClick={() => announce(bn ? "Google লগইন পরবর্তী ধাপে যুক্ত হবে" : "Google sign-in is coming soon")}>{bn ? "লগইন" : "Sign in"}</button><button onClick={() => announce(bn ? "বিক্রেতা নিবন্ধন শিগগিরই আসছে" : "Seller registration is coming soon")}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
+
+      <main>
+        <section className="hero">
+          <div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> {bn ? "বাংলাদেশি পণ্য, বাংলাদেশি বিক্রেতা" : "Bangladeshi products, local sellers"}</div><h1>{bn ? <>দেশের পণ্য,<br /><em>দেশের মানুষের</em> জন্য।</> : <>Local finds.<br /><em>Made for you.</em></>}</h1><p>{bn ? "বাংলাদেশের বিশ্বস্ত বিক্রেতাদের কাছ থেকে পছন্দের পণ্য খুঁজে নিন। এক জায়গায়, সহজে।" : "Discover products from independent sellers across Bangladesh. All in one place."}</p><div className="hero-actions"><button className="primary-btn" onClick={() => document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" })}>{bn ? "পণ্য দেখুন" : "Explore products"} <ArrowRight size={17} /></button><button className="text-btn" onClick={() => announce(bn ? "বিক্রেতা নিবন্ধন শিগগিরই চালু হবে" : "Seller registration is coming soon")}>{bn ? "বিক্রেতা হিসেবে যোগ দিন" : "Start selling"} <ArrowRight size={15} /></button></div><div className="hero-trust"><span><Check size={14} /> {bn ? "স্থানীয় বিক্রেতা" : "Local sellers"}</span><span><Check size={14} /> {bn ? "বাংলাদেশি টাকা" : "BDT pricing"}</span><span><Check size={14} /> {bn ? "সহজ কেনাকাটা" : "Easy shopping"}</span></div></div>
+          <div className="hero-art"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-card card-back"><span>✳</span><small>LOCAL FINDS</small></div><div className="hero-card card-front"><div className="hero-card-icon">🛍️</div><strong>MAVO</strong><small>MADE FOR BANGLADESH</small></div><div className="floating-tag tag-top"><span>✦</span> {bn ? "দেশি পছন্দ" : "Deshi picks"}</div><div className="floating-tag tag-bottom"><MapPin size={14} /> {bn ? "সারা বাংলাদেশ" : "Across Bangladesh"}</div></div>
+        </section>
+
+        <section className="benefit-row"><div><span className="benefit-icon"><Store size={19} /></span><span><b>{bn ? "স্থানীয় স্টোর" : "Local stores"}</b><small>{bn ? "দেশের বিক্রেতাদের খুঁজুন" : "Discover sellers near you"}</small></span></div><div><span className="benefit-icon"><ShieldCheck size={19} /></span><span><b>{bn ? "বিশ্বস্ত কেনাকাটা" : "Shop with confidence"}</b><small>{bn ? "যাচাইকরণ ব্যবস্থা আসছে" : "Seller verification planned"}</small></span></div><div><span className="benefit-icon"><MessageCircle size={19} /></span><span><b>{bn ? "সরাসরি যোগাযোগ" : "Direct connection"}</b><small>{bn ? "বিক্রেতার সঙ্গে কথা বলুন" : "Talk to sellers directly"}</small></span></div></section>
+
+        <section className="discover-section" id="discover">
+          <div className="section-heading"><div><div className="eyebrow muted">{bn ? "আপনার জন্য বাছাই করা" : "CURATED FOR YOU"}</div><h2>{bn ? "পণ্য আবিষ্কার করুন" : "Discover products"}</h2><p>{bn ? "বাংলাদেশের বিভিন্ন বিক্রেতার পছন্দের পণ্য" : "Find something special from local sellers."}</p></div><button className="filter-btn" onClick={() => { setCategory("All"); setQuery(""); }}><SlidersHorizontal size={16} /> {bn ? "ফিল্টার রিসেট" : "Reset filters"}</button></div>
+          <div className="mobile-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "পণ্য খুঁজুন..." : "Search products..."} /></div>
+          <div className="category-list">{categories.map((item) => <button key={item.en} className={category === item.en ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item.en)}><span>{item.icon}</span>{bn ? item.bn : item.en}</button>)}</div>
+          <div className="product-grid">{filtered.map((product, index) => <article className="product-card" key={product.id}><div className={"product-art " + product.tone}><span className="product-symbol">{product.symbol}</span>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={saved.includes(product.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(product.id)} aria-label="Save product"><Heart size={17} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button><span className="art-number">0{index + 1}</span></div><div className="product-info"><span className="product-category">{bn ? product.categoryBn : product.category}</span><h3>{bn ? product.nameBn : product.name}</h3><div className="product-price">৳{money(product.price)}</div><div className="seller-line"><span className="seller-avatar">{product.seller.charAt(0)}</span><span>{product.seller}</span><span className="seller-location"><MapPin size={11} />{product.location}</span></div></div></article>)}</div>
+          {filtered.length === 0 && <div className="empty-state"><Search size={28} /><b>{bn ? "কোনো পণ্য পাওয়া যায়নি" : "No products found"}</b><span>{bn ? "অন্য শব্দ দিয়ে খুঁজে দেখুন।" : "Try another search term."}</span></div>}
+          <div className="demo-note">{bn ? "এগুলো প্রাথমিক ডেমো পণ্য—আসল বিক্রেতা ও পণ্যের তথ্য যুক্ত হলে এখানে দেখাবে।" : "These are starter demo listings. Real seller products will appear here when the marketplace backend is connected."}</div>
+        </section>
+
+        <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={() => announce(bn ? "বিক্রেতা আবেদন পরবর্তী ধাপে যুক্ত হবে" : "Seller applications are coming soon")}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
+      </main>
+
+      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
+
+      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={() => announce(bn ? "বিক্রেতা আবেদন শিগগিরই আসছে" : "Seller registration is coming soon")}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button onClick={() => announce(bn ? "প্রোফাইল ও লগইন পরবর্তী ধাপে যুক্ত হবে" : "Profile and sign-in are coming soon")}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
+      {notice && <div className="toast" role="status">{notice}</div>}
+    </div>
+  );
+}
