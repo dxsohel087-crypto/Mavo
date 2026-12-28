@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "./lib/supabase";
+import bangladeshLocations from "./data/bangladesh-locations.json";
+
+type LocationDistrict = { id: string; bn: string; en: string; upazilas: Array<{ bn: string; en: string }> };
 import {
   ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
   SlidersHorizontal, Store, UserRound, X, MessageCircle,
@@ -70,6 +73,8 @@ export default function App() {
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
 
   const bn = language === "bn";
+  const locationDistricts = bangladeshLocations as LocationDistrict[];
+  const selectedLocationDistrict = locationDistricts.find((item) => item.bn === sellerDistrict);
 
   useEffect(() => {
     if (!supabase) return;
@@ -258,10 +263,10 @@ export default function App() {
             <input required type="tel" maxLength={20} value={sellerPhone} onChange={e => setSellerPhone(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসার ধরন" : "Business type"}
-            <select value={sellerBusinessType} onChange={e => setSellerBusinessType(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="individual">{bn ? "ব্যক্তিগত বিক্রেতা" : "Individual seller"}</option><option value="registered">{bn ? "নিবন্ধিত ব্যবসা" : "Registered business"}</option><option value="online">{bn ? "অনলাইন দোকান" : "Online store"}</option><option value="local">{bn ? "স্থানীয় দোকান/কারখানা" : "Local shop / maker"}</option></select>
+            <select required value={sellerBusinessType} onChange={e => setSellerBusinessType(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "ব্যবসার ধরন নির্বাচন করুন" : "Select business type"}</option><option value="individual">{bn ? "ব্যক্তিগত বিক্রেতা" : "Individual seller"}</option><option value="registered">{bn ? "নিবন্ধিত ব্যবসা" : "Registered business"}</option><option value="online">{bn ? "অনলাইন দোকান" : "Online store"}</option><option value="local">{bn ? "স্থানীয় দোকান/কারখানা" : "Local shop / maker"}</option></select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "কোন ধরনের পণ্য বিক্রি করবেন?" : "Product categories"}
-            <input required maxLength={200} value={sellerCategories} onChange={e => setSellerCategories(e.target.value)} placeholder="যেমন: পোশাক, খাবার, ইলেকট্রনিক্স" style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+            <select required value={sellerCategories} onChange={e => setSellerCategories(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "ক্যাটাগরি নির্বাচন করুন" : "Select a category"}</option>{[["পোশাক ও ফ্যাশন","Clothing & fashion"],["ইলেকট্রনিক্স","Electronics"],["মোবাইল ও অ্যাক্সেসরিজ","Mobile & accessories"],["খাবার ও কৃষিপণ্য","Food & agriculture"],["হস্তশিল্প","Handicrafts"],["ঘর ও আসবাব","Home & furniture"],["সৌন্দর্য ও ব্যক্তিগত যত্ন","Beauty & personal care"],["স্বাস্থ্যসামগ্রী","Health products"],["বই ও স্টেশনারি","Books & stationery"],["শিশু ও খেলনা","Baby & toys"],["গয়না ও অ্যাক্সেসরিজ","Jewellery & accessories"],["অন্যান্য","Other"]].map(([bnLabel,enLabel]) => <option key={bnLabel} value={bnLabel}>{bn ? bnLabel : enLabel}</option>)}</select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসা/পণ্যের বিবরণ" : "Business / product description"}
             <textarea required maxLength={1000} rows={3} value={sellerDescription} onChange={e => setSellerDescription(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
@@ -270,22 +275,22 @@ export default function App() {
             <input required maxLength={250} value={sellerAddress} onChange={e => setSellerAddress(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "উপজেলা/থানা" : "Upazila / Thana"}
-            <input required maxLength={80} value={sellerUpazila} onChange={e => setSellerUpazila(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+            <select required value={sellerUpazila} onChange={e => setSellerUpazila(e.target.value)} disabled={!sellerDistrict} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9, background: sellerDistrict ? "#fff" : "#f1f3f6" }}><option value="">{bn ? "আগে জেলা নির্বাচন করুন" : "Select district first"}</option>{(selectedLocationDistrict?.upazilas ?? []).map(item => <option key={item.bn} value={item.bn}>{bn ? item.bn : item.en}</option>)}</select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "জেলা" : "District"}
-            <input required maxLength={60} value={sellerDistrict} onChange={e => setSellerDistrict(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
+            <select required value={sellerDistrict} onChange={e => { setSellerDistrict(e.target.value); setSellerUpazila(""); }} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "জেলা নির্বাচন করুন" : "Select district"}</option>{locationDistricts.map(item => <option key={item.id} value={item.bn}>{bn ? item.bn : item.en}</option>)}</select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ট্রেড লাইসেন্সের অবস্থা" : "Trade licence status"}
-            <select value={sellerTradeLicense} onChange={e => setSellerTradeLicense(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="not_required">{bn ? "প্রযোজ্য নয়" : "Not applicable"}</option><option value="yes">{bn ? "আছে" : "Available"}</option><option value="applied">{bn ? "আবেদন করেছি" : "Applied"}</option><option value="no">{bn ? "নেই" : "Not available"}</option></select>
+            <select required value={sellerTradeLicense} onChange={e => setSellerTradeLicense(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="not_required">{bn ? "প্রযোজ্য নয়" : "Not applicable"}</option><option value="yes">{bn ? "আছে" : "Available"}</option><option value="applied">{bn ? "আবেদন করেছি" : "Applied"}</option><option value="no">{bn ? "নেই" : "Not available"}</option></select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ফেসবুক পেজ/ওয়েবসাইট লিংক (ঐচ্ছিক)" : "Facebook / website link (optional)"}
             <input type="url" maxLength={300} value={sellerOnlineUrl} onChange={e => setSellerOnlineUrl(e.target.value)} placeholder="https://" style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "অর্ডার কীভাবে পাঠাবেন?" : "Order fulfillment"}
-            <select value={sellerFulfillment} onChange={e => setSellerFulfillment(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="self">{bn ? "নিজে" : "Self delivery"}</option><option value="courier">{bn ? "কুরিয়ার" : "Courier"}</option><option value="both">{bn ? "দুটিই" : "Both"}</option></select>
+            <select required value={sellerFulfillment} onChange={e => setSellerFulfillment(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="self">{bn ? "নিজে" : "Self delivery"}</option><option value="courier">{bn ? "কুরিয়ার" : "Courier"}</option><option value="both">{bn ? "দুটিই" : "Both"}</option></select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মাসে আনুমানিক অর্ডার সামলানোর ক্ষমতা" : "Monthly order capacity"}
-            <select value={sellerExpectedOrders} onChange={e => setSellerExpectedOrders(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-100">51–100</option><option value="100+">100+</option></select>
+            <select required value={sellerExpectedOrders} onChange={e => setSellerExpectedOrders(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-100">51–100</option><option value="100+">100+</option></select>
           </label>
           <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "রিটার্ন/সমস্যা হলে কীভাবে সমাধান করবেন?" : "Return / issue handling"}
             <textarea required maxLength={1000} rows={3} value={sellerReturnPolicy} onChange={e => setSellerReturnPolicy(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
