@@ -71,10 +71,19 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 
 - [x] React + TypeScript website foundation.
 - [x] Native Android Kotlin/Compose application foundation.
-- [x] Shared initial PostgreSQL schema and baseline RLS policies.
-- [ ] Google OAuth end-to-end on Android; website Google OAuth flow is wired and awaits Supabase configuration.
-- [x] Seller approval gate requiring a verified ৳99 payment record; seller application UI/payment collection and admin review workflow remain to be connected.
-- [ ] Seller product publishing UI and upload workflow (storage buckets/policies are in place).
-- [x] Persistent cart schema, atomic multi-seller checkout RPC, server-side price/stock validation, and COD order creation foundation.\n- [ ] Online payment initiation, provider webhooks/verification, and final delivery-fee policy.
-- [x] Storage buckets/policies foundation for product media and private chat attachments; seller auto-reply schema.\n- [ ] Realtime inbox, reviews, notifications UI, and admin console.
+- [x] Shared PostgreSQL schema and baseline Row Level Security policies.
+- [x] SQL function quoting and trigger return syntax repaired in migrations 0001 and 0002 (migrations still need to be applied and tested in a real Supabase project).
+- [x] Persistent cart schema, atomic multi-seller checkout RPC, server-side price/stock validation, and COD order creation foundation.
+- [x] Product-media and private chat Storage bucket/policy foundation; photo/video constraints (video up to 30 seconds).
+- [x] Website Google OAuth sign-in flow (requires Supabase and Google OAuth configuration).
+- [x] Website seller application form writes the signed-in user's business name, phone, and district to Supabase.
+- [x] Prevent duplicate pending seller applications with migration 0003.
+- [ ] Android Google OAuth and shared Supabase integration.
+- [ ] Seller ৳99 payment initiation, provider webhooks, and trusted payment verification.
+- [ ] Seller product publishing and media-upload UI on website and Android.
+- [ ] Buyer address book, persistent cart UI, checkout UI, and order history/tracking UI.
+- [ ] bKash, Nagad, and SSLCommerz merchant integrations.
+- [ ] Realtime inbox, notifications UI, reviews, and admin console.
 - [ ] Full automated tests, security review, and Play Store release preparation.
+
+Do not mark external integrations complete until real credentials are configured and end-to-end tests pass.
