@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
-  ShoppingBag, SlidersHorizontal, Store, UserRound, X, MessageCircle,
+  SlidersHorizontal, Store, UserRound, X, MessageCircle,
   Home, Compass, Plus, MapPin, ShieldCheck
 } from "lucide-react";
 
