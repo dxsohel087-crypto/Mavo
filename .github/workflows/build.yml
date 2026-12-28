@@ -1,4 +1,7 @@
 name: MAVO platform builds
+concurrency:
+  group: mavo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
