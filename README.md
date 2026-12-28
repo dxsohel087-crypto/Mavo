@@ -52,7 +52,7 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 
 1. Create a Supabase project.
 2. Add GitHub repository Actions secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon/publishable key only; never add the service-role key to the website or Android app).
-3. Apply SQL migrations in `supabase/migrations/` using the Supabase SQL editor or Supabase CLI.
+3. Apply SQL migrations in `supabase/migrations/` in numerical order using the Supabase SQL editor or Supabase CLI. Migration 0004 adds the expanded seller-review fields.
 4. Configure Google OAuth redirect URLs in Supabase and Google Cloud.
 5. Configure Storage buckets and policies for product media and chat attachments (migration 0002 creates the buckets/policies).
 6. Deploy Edge Functions with the Supabase CLI. The initial `create-checkout` function creates validated orders; online payment initiation and provider verification still require merchant credentials and webhook functions.
@@ -78,6 +78,7 @@ GitHub Actions is configured to build both clients on pushes and pull requests.
 - [x] Website Google OAuth sign-in flow (requires Supabase and Google OAuth configuration).
 - [x] Website seller application form writes the signed-in user's business name, phone, and district to Supabase.
 - [x] Prevent duplicate pending seller applications with migration 0003.
+- [x] Expanded seller applications with owner, business type, product details, full address, licence status, online presence, delivery capacity, return handling and seller-policy agreement (migration 0004).
 - [x] Android seller application draft with Bangladesh mobile-number validation and review preview (local only; requires sign-in/backend before submission).
 - [x] Android cart quantity increase/decrease and remove controls (local demo state).
 - [x] Android INTERNET permission for upcoming backend calls.
