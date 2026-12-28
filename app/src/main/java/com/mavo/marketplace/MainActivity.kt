@@ -57,6 +57,7 @@ private fun MavoApp() {
     var storeName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var district by remember { mutableStateOf("") }
+    var sellerReviewed by remember { mutableStateOf(false) }
 
     val filtered = products.filter { p ->
         (p.en + " " + p.bn + " " + p.seller).contains(query, true) &&
@@ -141,7 +142,12 @@ private fun MavoApp() {
                                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(p.emoji, fontSize = 28.sp)
                                             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Text(if (bn) p.bn else p.en, color = Color.White); Text("৳" + p.price + " × " + cart[id], color = Muted) }
-                                            TextButton(onClick = { cart = cart - id }) { Text(if (bn) "বাদ" else "Remove") }
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                OutlinedButton(onClick = { val n = (cart[id] ?: 1) - 1; cart = if (n <= 0) cart - id else cart + (id to n) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("−") }
+                                                Text((cart[id] ?: 0).toString(), color = Color.White, modifier = Modifier.padding(horizontal = 8.dp))
+                                                OutlinedButton(onClick = { cart = cart + (id to ((cart[id] ?: 0) + 1)) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+") }
+                                                TextButton(onClick = { cart = cart - id }) { Text(if (bn) "বাদ" else "Remove") }
+                                            }
                                         }
                                     }
                                 }
@@ -153,12 +159,24 @@ private fun MavoApp() {
                     tab == "Sell" -> {
                         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(if (bn) "MAVO-তে বিক্রি শুরু করুন" else "Start selling on MAVO", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(if (bn) "প্রাথমিক আবেদন ফর্ম (ডেমো)" else "Seller application form (demo)", color = Muted)
-                            OutlinedTextField(storeName, { storeName = it }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(phone, { phone = it }, label = { Text(if (bn) "মোবাইল নম্বর" else "Phone number") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(district, { district = it }, label = { Text(if (bn) "জেলা" else "District") }, modifier = Modifier.fillMaxWidth())
-                            Button(onClick = { notice = if (bn) "ডেমো ফর্ম—আবেদন সার্ভারে জমা হয়নি।" else "Demo form only. Nothing was submitted." }, enabled = storeName.isNotBlank() && phone.isNotBlank() && district.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদন যাচাই করুন" else "Review application") }
-                            Text(if (bn) "সার্ভার আবেদন ও ৳৯৯ পেমেন্ট এখনো যুক্ত হয়নি।" else "Server submission and ৳99 verification payment are not connected.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            Text(if (bn) "বিক্রেতা হওয়ার আবেদন" else "Seller application", color = Muted)
+                            OutlinedTextField(storeName, { storeName = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(phone, { phone = it; sellerReviewed = false }, label = { Text(if (bn) "মোবাইল নম্বর (01XXXXXXXXX)" else "Mobile number (01XXXXXXXXX)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(district, { district = it; sellerReviewed = false }, label = { Text(if (bn) "জেলা" else "District") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            val validPhone = phone.filter { it.isDigit() }.let { it.length == 11 && it.startsWith("01") }
+                            Button(onClick = { sellerReviewed = true; notice = if (bn) "আবেদনের তথ্য যাচাই হয়েছে। লগইন যুক্ত হলে সার্ভারে জমা দেওয়া যাবে।" else "Application details checked. Sign-in is needed before server submission." }, enabled = storeName.isNotBlank() && validPhone && district.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদনের তথ্য যাচাই করুন" else "Review application details") }
+                            if (sellerReviewed) {
+                                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(if (bn) "আবেদনের খসড়া" else "Application draft", color = Color.White, fontWeight = FontWeight.Bold)
+                                        Text((if (bn) "দোকান: " else "Store: ") + storeName, color = Muted)
+                                        Text((if (bn) "মোবাইল: " else "Phone: ") + phone, color = Muted)
+                                        Text((if (bn) "জেলা: " else "District: ") + district, color = Muted)
+                                        Text(if (bn) "এটি শুধু এই স্ক্রিনে যাচাই করা হয়েছে; সার্ভারে জমা হয়নি।" else "Checked on this screen only; not submitted to the server.", color = Color(0xFFFFD18A), fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            Text(if (bn) "পরবর্তী ধাপে Google লগইন ও সার্ভার সংযোগের পর আবেদন জমা এবং ৳৯৯ যাচাইকরণ ফি যুক্ত হবে। এখন কোনো টাকা কাটা হবে না।" else "Application submission and the ৳99 verification fee will be added after Google sign-in and backend setup. No payment is taken now.", color = Color(0xFFFFD18A), fontSize = 12.sp)
                         }
                     }
                     tab == "Inbox" -> InfoPanel(if (bn) "ইনবক্স" else "Inbox", if (bn) "বাস্তব চ্যাট চালু করতে লগইন ও সার্ভার সংযোগ প্রয়োজন। এই সংস্করণে মেসেজ পাঠানো যাবে না।" else "Live chat requires sign-in and backend integration. Messaging is not enabled yet.", bn)
