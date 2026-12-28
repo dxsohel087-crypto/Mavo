@@ -12,8 +12,13 @@ create table public.profiles (
   first_name text not null default '',
   last_name text not null default '',
   preferred_language text not null default 'bn' check (preferred_language in ('bn','en')),
-  phone text,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.profile_private_contacts (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  phone text,
   updated_at timestamptz not null default now()
 );
 
@@ -226,6 +231,28 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 
+-- Automatically create a buyer profile and buyer role after Google OAuth signup.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  insert into public.profiles (id, first_name, last_name)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'given_name', ''),
+    coalesce(new.raw_user_meta_data ->> 'family_name', '')
+  ) on conflict (id) do nothing;
+  insert into public.user_roles (user_id, role)
+  values (new.id, 'buyer') on conflict do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
 create index products_store_status_idx on public.products(store_id, status);
 create index products_category_idx on public.products(category_id);
 create index orders_buyer_created_idx on public.orders(buyer_id, created_at desc);
@@ -241,6 +268,7 @@ as $$ select exists (select 1 from public.stores where id = target_store and own
 
 alter table public.profiles enable row level security;
 alter table public.user_roles enable row level security;
+alter table public.profile_private_contacts enable row level security;
 alter table public.seller_applications enable row level security;
 alter table public.stores enable row level security;
 alter table public.categories enable row level security;
@@ -265,6 +293,7 @@ alter table public.audit_logs enable row level security;
 create policy "profiles readable by signed-in users" on public.profiles for select to authenticated using (true);
 create policy "users update own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 create policy "users create own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy "users manage own private contact" on public.profile_private_contacts for all to authenticated using (user_id = auth.uid() or public.has_role('admin')) with check (user_id = auth.uid() or public.has_role('admin'));
 create policy "users read own roles" on public.user_roles for select to authenticated using (user_id = auth.uid() or public.has_role('admin'));
 create policy "public read active stores" on public.stores for select using (is_active = true or owner_id = auth.uid() or public.has_role('admin'));
 create policy "owners create store" on public.stores for insert to authenticated with check (owner_id = auth.uid() and exists (select 1 from public.user_roles r where r.user_id = auth.uid() and r.role = 'seller'));
