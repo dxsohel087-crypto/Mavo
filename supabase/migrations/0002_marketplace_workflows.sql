@@ -101,7 +101,7 @@ create or replace function public.create_checkout_orders(
   p_payment_method text default 'cod'
 )
 returns table(order_id uuid, store_id uuid, subtotal_bdt numeric, delivery_fee_bdt numeric, total_bdt numeric)
-language plpgsql security invoker set search_path = public
+language plpgsql security definer set search_path = public
 as $$
 declare
   v_buyer uuid := auth.uid();
