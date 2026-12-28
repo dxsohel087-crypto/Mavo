@@ -27,7 +27,7 @@ alter table public.product_media
 
 create or replace function public.validate_product_publish()
 returns trigger language plpgsql set search_path = public
-as $
+as $$
 declare
   media_count integer;
   photo_count integer;
@@ -51,7 +51,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists product_publish_media_guard on public.products;
 create trigger product_publish_media_guard
@@ -296,7 +296,7 @@ grant execute on function public.admin_approve_seller(uuid) to authenticated;
 -- Controlled order state transitions: clients cannot write order status directly.
 create or replace function public.transition_order_status(p_order_id uuid, p_new_status public.order_status)
 returns public.order_status language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_allowed boolean := false;
@@ -330,7 +330,7 @@ begin
     from public.stores s where s.id = v_order.store_id and s.owner_id <> v_actor;
   return p_new_status;
 end;
-$;
+$$;
 
 revoke all on function public.transition_order_status(uuid,public.order_status) from public, anon;
 grant execute on function public.transition_order_status(uuid,public.order_status) to authenticated;
