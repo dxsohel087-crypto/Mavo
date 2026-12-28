@@ -1,4 +1,4 @@
-name: MAVO build
+name: MAVO platform builds
 on:
   push:
     branches: [main]
@@ -7,10 +7,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  website:
+    name: Website build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -18,5 +19,23 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Build application
+      - name: Build website
         run: npm run build
+
+  android:
+    name: Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build Android APK
+        run: gradle :app:assembleDebug
