@@ -1,6 +1,8 @@
 package com.mavo.marketplace
 
 import android.os.Bundle
+import org.json.JSONObject
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -59,6 +61,7 @@ private fun MavoApp() {
     var storeName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var district by remember { mutableStateOf("") }
+    var districtId by remember { mutableStateOf("") }
     var sellerReviewed by remember { mutableStateOf(false) }
     var ownerName by remember { mutableStateOf("") }
     var businessType by remember { mutableStateOf("") }
@@ -72,6 +75,29 @@ private fun MavoApp() {
     var orderCapacity by remember { mutableStateOf("") }
     var returnPolicy by remember { mutableStateOf("") }
     var sellerAgreement by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val locationJson = remember { runCatching { context.assets.open("bangladesh_locations.json").bufferedReader().use { JSONObject(it.readText()) } }.getOrNull() }
+    val locationDistricts = remember(locationJson) {
+        val array = locationJson?.optJSONArray("districts")
+        buildList {
+            if (array != null) for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                add(Triple(item.getString("id"), item.getString("bn"), item.getString("en")))
+            }
+        }
+    }
+    val districtUpazilas = remember(locationJson, districtId) {
+        val array = locationJson?.optJSONArray("districts")
+        val selected = (0 until (array?.length() ?: 0)).firstOrNull { array?.getJSONObject(it)?.optString("id") == districtId }
+        val childArray = selected?.let { array?.getJSONObject(it)?.optJSONArray("upazilas") }
+        buildList {
+            if (childArray != null) for (i in 0 until childArray.length()) {
+                val item = childArray.getJSONObject(i)
+                add(item.getString("bn") to item.getString("en"))
+            }
+        }
+    }
 
     val filtered = products.filter { p ->
         (p.en + " " + p.bn + " " + p.seller).contains(query, true) &&
@@ -176,24 +202,24 @@ private fun MavoApp() {
                             Text(if (bn) "বিক্রেতা হওয়ার আবেদন" else "Seller application", color = Muted)
                             OutlinedTextField(storeName, { storeName = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(phone, { phone = it; sellerReviewed = false }, label = { Text(if (bn) "মোবাইল নম্বর (01XXXXXXXXX)" else "Mobile number (01XXXXXXXXX)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(district, { district = it; sellerReviewed = false }, label = { Text(if (bn) "জেলা" else "District") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            SellerDropdown(if (bn) "জেলা" else "District", district, locationDistricts.map { it.second to it.third }, bn, onSelected = { selected -> districtId = locationDistricts.firstOrNull { it.second == selected || it.third == selected }?.first.orEmpty(); district = locationDistricts.firstOrNull { it.first == districtId }?.second.orEmpty(); upazila = ""; sellerReviewed = false })
                             OutlinedTextField(ownerName, { ownerName = it; sellerReviewed = false }, label = { Text(if (bn) "মালিকের পূর্ণ নাম" else "Owner full name") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(businessType, { businessType = it; sellerReviewed = false }, label = { Text(if (bn) "ব্যবসার ধরন" else "Business type") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(productCategories, { productCategories = it; sellerReviewed = false }, label = { Text(if (bn) "কোন পণ্য বিক্রি করবেন?" else "Product categories") }, modifier = Modifier.fillMaxWidth())
+                            SellerDropdown(if (bn) "ব্যবসার ধরন" else "Business type", businessType, listOf("ব্যক্তিগত বিক্রেতা" to "Individual seller", "নিবন্ধিত ব্যবসা" to "Registered business", "অনলাইন দোকান" to "Online store", "স্থানীয় দোকান/কারখানা" to "Local shop / maker"), bn, onSelected = { businessType = it; sellerReviewed = false })
+                            SellerDropdown(if (bn) "পণ্যের ক্যাটাগরি" else "Product category", productCategories, listOf("পোশাক ও ফ্যাশন" to "Clothing & fashion", "ইলেকট্রনিক্স" to "Electronics", "মোবাইল ও অ্যাক্সেসরিজ" to "Mobile & accessories", "খাবার ও কৃষিপণ্য" to "Food & agriculture", "হস্তশিল্প" to "Handicrafts", "ঘর ও আসবাব" to "Home & furniture", "সৌন্দর্য ও ব্যক্তিগত যত্ন" to "Beauty & personal care", "স্বাস্থ্যসামগ্রী" to "Health products", "বই ও স্টেশনারি" to "Books & stationery", "শিশু ও খেলনা" to "Baby & toys", "গয়না ও অ্যাক্সেসরিজ" to "Jewellery & accessories", "অন্যান্য" to "Other"), bn, onSelected = { productCategories = it; sellerReviewed = false })
                             OutlinedTextField(businessDescription, { businessDescription = it; sellerReviewed = false }, label = { Text(if (bn) "ব্যবসা/পণ্যের বিবরণ" else "Business description") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                             OutlinedTextField(businessAddress, { businessAddress = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের পূর্ণ ঠিকানা" else "Full business address") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(upazila, { upazila = it; sellerReviewed = false }, label = { Text(if (bn) "উপজেলা/থানা" else "Upazila / Thana") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(tradeLicense, { tradeLicense = it; sellerReviewed = false }, label = { Text(if (bn) "ট্রেড লাইসেন্সের অবস্থা" else "Trade licence status") }, modifier = Modifier.fillMaxWidth())
+                            SellerDropdown(if (bn) "উপজেলা/থানা" else "Upazila / Thana", upazila, districtUpazilas, bn, enabled = districtId.isNotBlank(), onSelected = { upazila = it; sellerReviewed = false })
+                            SellerDropdown(if (bn) "ট্রেড লাইসেন্সের অবস্থা" else "Trade licence status", tradeLicense, listOf("প্রযোজ্য নয়" to "Not applicable", "আছে" to "Available", "আবেদন করেছি" to "Applied", "নেই" to "Not available"), bn, onSelected = { tradeLicense = it; sellerReviewed = false })
                             OutlinedTextField(onlinePresence, { onlinePresence = it; sellerReviewed = false }, label = { Text(if (bn) "ফেসবুক/ওয়েবসাইট লিংক (ঐচ্ছিক)" else "Facebook / website (optional)") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(fulfillment, { fulfillment = it; sellerReviewed = false }, label = { Text(if (bn) "ডেলিভারি পদ্ধতি" else "Delivery method") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(orderCapacity, { orderCapacity = it; sellerReviewed = false }, label = { Text(if (bn) "মাসে কত অর্ডার সামলাতে পারবেন?" else "Monthly order capacity") }, modifier = Modifier.fillMaxWidth())
+                            SellerDropdown(if (bn) "ডেলিভারি পদ্ধতি" else "Delivery method", fulfillment, listOf("নিজে ডেলিভারি" to "Self delivery", "কুরিয়ার" to "Courier", "দুটিই" to "Both"), bn, onSelected = { fulfillment = it; sellerReviewed = false })
+                            SellerDropdown(if (bn) "মাসিক অর্ডারের পরিমাণ" else "Monthly order capacity", orderCapacity, listOf("১–১০" to "1–10", "১১–৫০" to "11–50", "৫১–১০০" to "51–100", "১০০+" to "100+"), bn, onSelected = { orderCapacity = it; sellerReviewed = false })
                             OutlinedTextField(returnPolicy, { returnPolicy = it; sellerReviewed = false }, label = { Text(if (bn) "রিটার্ন/অভিযোগ হলে কী করবেন?" else "Return / complaint handling") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = sellerAgreement, onCheckedChange = { sellerAgreement = it; sellerReviewed = false })
                                 Text(if (bn) "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতি মানব।" else "I confirm the details and agree to seller rules.", color = Muted, fontSize = 12.sp)
                             }
                             val validPhone = phone.filter { it.isDigit() }.let { it.length == 11 && it.startsWith("01") }
-                            val ready = ownerName.isNotBlank() && storeName.isNotBlank() && validPhone && district.isNotBlank() && businessType.isNotBlank() && productCategories.isNotBlank() && businessDescription.isNotBlank() && businessAddress.isNotBlank() && upazila.isNotBlank() && tradeLicense.isNotBlank() && fulfillment.isNotBlank() && orderCapacity.isNotBlank() && returnPolicy.isNotBlank() && sellerAgreement
+                            val ready = ownerName.isNotBlank() && storeName.isNotBlank() && validPhone && district.isNotBlank() && districtId.isNotBlank() && businessType.isNotBlank() && productCategories.isNotBlank() && businessDescription.isNotBlank() && businessAddress.isNotBlank() && upazila.isNotBlank() && tradeLicense.isNotBlank() && fulfillment.isNotBlank() && orderCapacity.isNotBlank() && returnPolicy.isNotBlank() && sellerAgreement
                             Button(onClick = { sellerReviewed = true; notice = if (bn) "আবেদনের তথ্য যাচাই হয়েছে। লগইন যুক্ত হলে সার্ভারে জমা দেওয়া যাবে।" else "Application details checked. Sign-in is needed before server submission." }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আবেদনের তথ্য যাচাই করুন" else "Review application details") }
                             if (sellerReviewed) {
                                 Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
@@ -223,5 +249,37 @@ private fun InfoPanel(title: String, message: String, bangla: Boolean) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(message, color = Muted, fontSize = 14.sp)
+    }
+}
+
+
+@Composable
+private fun SellerDropdown(
+    label: String,
+    selected: String,
+    options: List<Pair<String, String>>,
+    bn: Boolean,
+    enabled: Boolean = true,
+    onSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.let { if (bn) it.first else it.second }
+        ?: if (selected.isBlank()) (if (bn) "নির্বাচন করুন" else "Select an option") else selected
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                Text(selectedLabel, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(if (bn) option.first else option.second) },
+                        onClick = { onSelected(option.first); expanded = false }
+                    )
+                }
+            }
+        }
     }
 }
