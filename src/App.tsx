@@ -72,6 +72,7 @@ export default function App() {
   const [sellerExpectedOrders, setSellerExpectedOrders] = useState("1-10");
   const [sellerAgreement, setSellerAgreement] = useState(false);
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
+  const [sellerFormError, setSellerFormError] = useState("");
   const [sellerPaymentOpen, setSellerPaymentOpen] = useState(false);
   const [sellerApplicationId, setSellerApplicationId] = useState("");
   const [sellerPaymentProvider, setSellerPaymentProvider] = useState<"bkash" | "nagad">("bkash");
@@ -170,7 +171,13 @@ export default function App() {
 
   const submitSellerApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSellerFormError("");
     if (sellerSubmitting) return;
+    const missingRequired = [sellerOwnerName, sellerBusinessName, sellerPhone, sellerBusinessType, sellerCategories, sellerDescription, sellerAddress, sellerDistrict, sellerUpazila, sellerTradeLicense, sellerFulfillment, sellerExpectedOrders, sellerReturnPolicy].some((value) => !String(value).trim());
+    if (missingRequired || !sellerAgreement) {
+      setSellerFormError(bn ? "সব প্রয়োজনীয় ঘর পূরণ করুন এবং নীতিমালায় সম্মতি দিন। জেলা নির্বাচন করার পর উপজেলা আবার নির্বাচন করুন।" : "Complete every required field and accept the seller agreement. After choosing a district, select the upazila again.");
+      return;
+    }
     if (!supabase) {
       announce(bn ? "MAVO সার্ভারের সঙ্গে সংযোগ নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।" : "MAVO server is not connected. Refresh the page and try again.");
       return;
@@ -319,7 +326,7 @@ export default function App() {
       </div>}
 
       {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <form onSubmit={submitSellerApplication} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
+        <form noValidate onSubmit={submitSellerApplication} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 style={{ margin: 0, fontSize: 21 }}>{bn ? "MAVO বিক্রেতা আবেদন" : "MAVO seller application"}</h2>
             <button type="button" onClick={() => setSellerFormOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 24, cursor: "pointer" }}>×</button>
@@ -369,6 +376,7 @@ export default function App() {
           </label>
           <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13 }}><input required type="checkbox" checked={sellerAgreement} onChange={e => setSellerAgreement(e.target.checked)} />{bn ? "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতিমালা মেনে চলব।" : "I confirm these details are accurate and agree to follow MAVO seller rules."}</label>
           <p style={{ margin: 0, color: "#8a5b16", fontSize: 12 }}>{bn ? "আবেদন জমা হলে পরের ধাপে bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিতে হবে। অ্যাডমিন পেমেন্ট যাচাই করবেন।" : "After submitting, you will be asked to pay ৳99 via bKash/Nagad and submit the transaction ID. An admin will verify the payment."}</p>
+          {sellerFormError && <p role="alert" style={{ margin: 0, padding: 11, borderRadius: 9, background: "#fff1f0", color: "#b42318", fontSize: 13, fontWeight: 600 }}>{sellerFormError}</p>}
           <button type="submit" disabled={sellerSubmitting} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
         </form>
       </div>}
