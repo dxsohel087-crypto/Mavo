@@ -54,6 +54,13 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [account, setAccount] = useState<{ id: string; email?: string; name?: string; avatar?: string } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [conversations, setConversations] = useState<Array<{ id: string; buyer_id: string; seller_id: string; product_id: string | null; created_at: string }>>([]);
+  const [activeConversationId, setActiveConversationId] = useState("");
+  const [messages, setMessages] = useState<Array<{ id: string; sender_id: string; body: string; created_at: string }>>([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [inboxLoading, setInboxLoading] = useState(false);
+  const [messageSending, setMessageSending] = useState(false);
   const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
   const [sellerFormOpen, setSellerFormOpen] = useState(false);
   const [sellerBusinessName, setSellerBusinessName] = useState("");
@@ -156,6 +163,68 @@ export default function App() {
   const announce = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2600);
+  };
+
+  const loadConversations = async () => {
+    if (!supabase || !account) return;
+    setInboxLoading(true);
+    const { data, error } = await supabase
+      .from("conversations")
+      .select("id,buyer_id,seller_id,product_id,created_at")
+      .or(`buyer_id.eq.${account.id},seller_id.eq.${account.id}`)
+      .order("created_at", { ascending: false });
+    setInboxLoading(false);
+    if (error) { announce((bn ? "ইনবক্স লোড হয়নি: " : "Could not load inbox: ") + error.message); return; }
+    const rows = (data ?? []) as Array<{ id: string; buyer_id: string; seller_id: string; product_id: string | null; created_at: string }>;
+    setConversations(rows);
+    if (rows.length && !rows.some((row) => row.id === activeConversationId)) {
+      setActiveConversationId(rows[0].id);
+      await loadMessages(rows[0].id);
+    } else if (!rows.length) {
+      setActiveConversationId("");
+      setMessages([]);
+    }
+  };
+
+  const loadMessages = async (conversationId: string) => {
+    if (!supabase || !account) return;
+    const { data, error } = await supabase
+      .from("messages")
+      .select("id,sender_id,body,created_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true });
+    if (error) { announce((bn ? "মেসেজ লোড হয়নি: " : "Could not load messages: ") + error.message); return; }
+    setMessages((data ?? []) as Array<{ id: string; sender_id: string; body: string; created_at: string }>);
+  };
+
+  const startConversation = async (productId: string | number) => {
+    if (typeof productId !== "string") {
+      announce(bn ? "এটি নমুনা পণ্য। বাস্তব বিক্রেতাকে মেসেজ করতে প্রকাশিত পণ্য বেছে নিন।" : "This is a sample item. Choose a live product to message its seller.");
+      return;
+    }
+    if (!supabase) { announce(bn ? "MAVO সার্ভার সংযুক্ত নেই।" : "MAVO backend is not configured."); return; }
+    if (!account) { announce(bn ? "মেসেজ করতে আগে Google দিয়ে লগইন করুন।" : "Sign in with Google to message the seller."); void signIn(); return; }
+    const { data, error } = await supabase.rpc("start_product_conversation", { p_product_id: productId });
+    if (error) { announce((bn ? "কথোপকথন শুরু হয়নি: " : "Could not start conversation: ") + error.message); return; }
+    const conversationId = String(data);
+    setInboxOpen(true);
+    setActiveConversationId(conversationId);
+    await loadMessages(conversationId);
+    await loadConversations();
+  };
+
+  const sendChatMessage = async () => {
+    if (!supabase || !account || !activeConversationId || !chatDraft.trim() || messageSending) return;
+    setMessageSending(true);
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: activeConversationId,
+      sender_id: account.id,
+      body: chatDraft.trim(),
+    });
+    setMessageSending(false);
+    if (error) { announce((bn ? "মেসেজ পাঠানো যায়নি: " : "Message could not be sent: ") + error.message); return; }
+    setChatDraft("");
+    await loadMessages(activeConversationId);
   };
   const startSellerApplication = () => {
     if (!supabase) {
@@ -309,7 +378,7 @@ export default function App() {
           <div className="section-heading"><div><div className="eyebrow muted">{bn ? "আপনার জন্য বাছাই করা" : "CURATED FOR YOU"}</div><h2>{bn ? "পণ্য আবিষ্কার করুন" : "Discover products"}</h2><p>{bn ? "বাংলাদেশের বিভিন্ন বিক্রেতার পছন্দের পণ্য" : "Find something special from local sellers."}</p></div><button className="filter-btn" onClick={() => { setCategory("All"); setQuery(""); }}><SlidersHorizontal size={16} /> {bn ? "ফিল্টার রিসেট" : "Reset filters"}</button></div>
           <div className="mobile-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "পণ্য খুঁজুন..." : "Search products..."} /></div>
           <div className="category-list">{categories.map((item) => <button key={item.en} className={category === item.en ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item.en)}><span>{item.icon}</span>{bn ? item.bn : item.en}</button>)}</div>
-          <div className="product-grid">{filtered.map((product, index) => <article className="product-card" key={product.id}><div className={"product-art " + product.tone}><span className="product-symbol">{product.symbol}</span>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={saved.includes(product.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(product.id)} aria-label="Save product"><Heart size={17} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button><span className="art-number">0{index + 1}</span></div><div className="product-info"><span className="product-category">{bn ? product.categoryBn : product.category}</span><h3>{bn ? product.nameBn : product.name}</h3><div className="product-price">৳{money(product.price)}</div><div className="seller-line"><span className="seller-avatar">{product.seller.charAt(0)}</span><span>{product.seller}</span><span className="seller-location"><MapPin size={11} />{product.location}</span></div></div></article>)}</div>
+          <div className="product-grid">{filtered.map((product, index) => <article className="product-card" key={product.id}><div className={"product-art " + product.tone}><span className="product-symbol">{product.symbol}</span>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={saved.includes(product.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(product.id)} aria-label="Save product"><Heart size={17} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button><span className="art-number">0{index + 1}</span></div><div className="product-info"><span className="product-category">{bn ? product.categoryBn : product.category}</span><h3>{bn ? product.nameBn : product.name}</h3><div className="product-price">৳{money(product.price)}</div><div className="seller-line"><span className="seller-avatar">{product.seller.charAt(0)}</span><span>{product.seller}</span><span className="seller-location"><MapPin size={11} />{product.location}</span></div><button type="button" className="text-btn" style={{ color: "#1677ff", marginTop: 10 }} onClick={() => { void startConversation(product.id); }}><MessageCircle size={14} />{bn ? "বিক্রেতাকে মেসেজ" : "Message seller"}</button></div></article>)}</div>
           {filtered.length === 0 && <div className="empty-state"><Search size={28} /><b>{bn ? (liveProducts?.length === 0 && !query && category === "All" ? "এখনো কোনো পণ্য প্রকাশিত হয়নি" : "কোনো পণ্য পাওয়া যায়নি") : (liveProducts?.length === 0 && !query && category === "All" ? "No products have been published yet" : "No products found")}</b><span>{bn ? (liveProducts?.length === 0 && !query && category === "All" ? "MAVO-তে প্রথম পণ্য প্রকাশ করতে বিক্রেতা হিসেবে যোগ দিন।" : "অন্য শব্দ দিয়ে খুঁজে দেখুন।") : (liveProducts?.length === 0 && !query && category === "All" ? "Join as a seller to publish the first product on MAVO." : "Try another search term.")}</span></div>}
           <div className="demo-note">{!supabase ? (bn ? "ডেমো পণ্য দেখানো হচ্ছে। Supabase যুক্ত হলে বাস্তব পণ্য দেখাবে।" : "Showing demo products. Configure Supabase to load live listings.") : liveProducts === null ? (bn ? "সার্ভার থেকে পণ্য লোড হচ্ছে..." : "Loading products from MAVO server...") : (bn ? "MAVO সার্ভার থেকে প্রকাশিত পণ্য দেখানো হচ্ছে।" : "Showing published products from the MAVO backend.")}</div>
         </section>
@@ -336,6 +405,36 @@ export default function App() {
           <div style={{ background: "#fff7e8", color: "#8a5b16", borderRadius: 12, padding: 13, fontSize: 13, lineHeight: 1.6, textAlign: "left" }}>{bn ? "মনে রাখবেন: যাচাই শেষ না হওয়া পর্যন্ত আপনার বিক্রেতা অ্যাকাউন্ট চালু হবে না। অনুমোদন হলে আপনি MAVO-তে বিক্রি শুরু করতে পারবেন।" : "Please note: your seller account will not be activated until the review is complete. You can start selling on MAVO after approval."}</div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#16834a", fontWeight: 700, fontSize: 13 }}><span style={{ width: 9, height: 9, borderRadius: "50%", background: "#16a34a" }} />{bn ? "অ্যাডমিনের যাচাইয়ের অপেক্ষায়" : "Awaiting admin review"}</div>
           <button type="button" onClick={() => setSellerReviewNoticeOpen(false)} style={{ border: 0, borderRadius: 11, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{bn ? "ঠিক আছে" : "Got it"}</button>
+        </section>
+      </div>}
+      {inboxOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "ইনবক্স" : "Inbox"} onClick={() => setInboxOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1120, background: "rgba(4, 12, 24, .76)", display: "grid", placeItems: "center", padding: 12 }}>
+        <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 900px)", height: "min(82vh, 720px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 20px 70px rgba(0,0,0,.3)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <div><h2 style={{ margin: 0 }}>{bn ? "MAVO ইনবক্স" : "MAVO Inbox"}</h2><p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12 }}>{bn ? "ক্রেতা ও বিক্রেতার কথোপকথন" : "Buyer and seller conversations"}</p></div>
+            <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => { void loadConversations(); if (activeConversationId) void loadMessages(activeConversationId); }} style={{ border: "1px solid #dbe3ee", borderRadius: 9, padding: "8px 10px", background: "#fff" }}>{bn ? "রিফ্রেশ" : "Refresh"}</button><button type="button" onClick={() => setInboxOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 25, color: "#64748b" }}>×</button></div>
+          </div>
+          {!account ? <p style={{ color: "#64748b" }}>{bn ? "ইনবক্স দেখতে Google দিয়ে লগইন করুন।" : "Sign in with Google to view your inbox."}</p> : <div style={{ display: "grid", gridTemplateColumns: "minmax(125px, 0.8fr) minmax(0, 1.7fr)", gap: 12, minHeight: 0, flex: 1 }}>
+            <div style={{ overflowY: "auto", border: "1px solid #e7edf5", borderRadius: 12, padding: 6 }}>
+              {inboxLoading && <p style={{ padding: 8, color: "#64748b", fontSize: 12 }}>{bn ? "লোড হচ্ছে..." : "Loading..."}</p>}
+              {!inboxLoading && conversations.length === 0 && <p style={{ padding: 8, color: "#64748b", fontSize: 12 }}>{bn ? "এখনো কোনো কথোপকথন নেই। কোনো পণ্যের পাশে মেসেজ বাটনে চাপ দিন।" : "No conversations yet. Use Message seller on a live product."}</p>}
+              {conversations.map(row => <button key={row.id} type="button" onClick={() => { setActiveConversationId(row.id); void loadMessages(row.id); }} style={{ display: "block", width: "100%", textAlign: "left", border: 0, borderRadius: 9, padding: 10, marginBottom: 4, background: activeConversationId === row.id ? "#eaf3ff" : "#fff", color: "#172033", overflowWrap: "anywhere" }}>
+                <strong style={{ display: "block", fontSize: 12 }}>{row.buyer_id === account.id ? (bn ? "বিক্রেতার সঙ্গে" : "With seller") : (bn ? "ক্রেতার সঙ্গে" : "With buyer")}</strong>
+                <small style={{ color: "#64748b" }}>{row.product_id ? row.product_id.slice(0, 8) : (bn ? "সাধারণ কথোপকথন" : "General conversation")}</small>
+              </button>)}
+            </div>
+            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid #e7edf5", borderRadius: 12, padding: 10 }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, padding: 4 }}>
+                {!activeConversationId && <p style={{ color: "#64748b", fontSize: 12 }}>{bn ? "একটি কথোপকথন নির্বাচন করুন।" : "Select a conversation."}</p>}
+                {messages.map(message => <div key={message.id} style={{ alignSelf: message.sender_id === account.id ? "flex-end" : "flex-start", maxWidth: "88%", background: message.sender_id === account.id ? "#eaf3ff" : "#f1f4f8", borderRadius: 12, padding: "9px 11px", overflowWrap: "anywhere" }}>
+                  <p style={{ margin: 0, fontSize: 13, whiteSpace: "pre-wrap" }}>{message.body}</p><small style={{ color: "#64748b", fontSize: 9 }}>{new Date(message.created_at).toLocaleString(bn ? "bn-BD" : "en-BD")}</small>
+                </div>)}
+              </div>
+              <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
+                <input value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendChatMessage(); } }} placeholder={bn ? "মেসেজ লিখুন..." : "Write a message..."} disabled={!activeConversationId || messageSending} style={{ flex: 1, minWidth: 0, border: "1px solid #dbe3ee", borderRadius: 9, padding: 10 }} />
+                <button type="button" onClick={() => { void sendChatMessage(); }} disabled={!activeConversationId || !chatDraft.trim() || messageSending} style={{ border: 0, borderRadius: 9, padding: "0 14px", background: "#1677ff", color: "#fff", opacity: !activeConversationId || !chatDraft.trim() || messageSending ? .5 : 1 }}>{bn ? "পাঠান" : "Send"}</button>
+              </div>
+            </div>
+          </div>}
         </section>
       </div>}
       {profileOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "আপনার প্রোফাইল" : "Your profile"} onClick={() => setProfileOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
@@ -411,7 +510,7 @@ export default function App() {
       </div>}
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
 
-      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button className={profileOpen ? "active" : ""} onClick={() => { setProfileOpen(true); setActiveTab("Profile"); }}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
+      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => { if (!account) { void signIn(); return; } setInboxOpen(true); void loadConversations(); }}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button className={profileOpen ? "active" : ""} onClick={() => { setProfileOpen(true); setActiveTab("Profile"); }}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
       {notice && <div className="toast" role="status">{notice}</div>}
     </div>
   );
