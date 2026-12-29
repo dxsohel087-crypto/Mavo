@@ -227,13 +227,14 @@ export default function App() {
 
       if (error) {
         const duplicate = error.code === "23505";
-        announce(duplicate
+        const message = duplicate
           ? (bn ? "আপনার একটি আবেদন আগে থেকেই জমা আছে।" : "You already have an open seller application.")
-          : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message));
+          : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message);
+        setSellerFormError(message);
         return;
       }
       if (!application?.id) {
-        announce(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again.");
+        setSellerFormError(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again.");
         return;
       }
 
@@ -260,7 +261,7 @@ export default function App() {
         : "Application submitted. Send ৳99 via bKash/Nagad and submit the transaction ID.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      announce((bn ? "সার্ভার সমস্যার কারণে আবেদন জমা হয়নি: " : "Application failed because of a server error: ") + message);
+      setSellerFormError((bn ? "সার্ভার সমস্যার কারণে আবেদন জমা হয়নি: " : "Application failed because of a server error: ") + message);
     } finally {
       setSellerSubmitting(false);
     }
