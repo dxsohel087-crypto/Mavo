@@ -52,7 +52,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [account, setAccount] = useState<{ id: string; email?: string } | null>(null);
+  const [account, setAccount] = useState<{ id: string; email?: string; name?: string; avatar?: string } | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
   const [sellerFormOpen, setSellerFormOpen] = useState(false);
   const [sellerBusinessName, setSellerBusinessName] = useState("");
@@ -80,10 +81,10 @@ export default function App() {
     if (!supabase) return;
     let active = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAccount(session?.user ? { id: session.user.id, email: session.user.email } : null);
+      setAccount(session?.user ? { id: session.user.id, email: session.user.email, name: session.user.user_metadata?.full_name ?? session.user.user_metadata?.name, avatar: session.user.user_metadata?.avatar_url ?? session.user.user_metadata?.picture } : null);
     });
     void supabase.auth.getUser().then(({ data }) => {
-      if (active) setAccount(data.user ? { id: data.user.id, email: data.user.email } : null);
+      if (active) setAccount(data.user ? { id: data.user.id, email: data.user.email, name: data.user.user_metadata?.full_name ?? data.user.user_metadata?.name, avatar: data.user.user_metadata?.avatar_url ?? data.user.user_metadata?.picture } : null);
     });
     void supabase
       .from("products")
@@ -136,6 +137,7 @@ export default function App() {
     if (account) {
       await supabase.auth.signOut();
       setAccount(null);
+      setProfileOpen(false);
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
@@ -246,6 +248,22 @@ export default function App() {
         <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={startSellerApplication}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
       </main>
 
+      {profileOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "আপনার প্রোফাইল" : "Your profile"} onClick={() => setProfileOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
+        <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 420px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 24, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 16, textAlign: "center", position: "relative" }}>
+          <button type="button" onClick={() => setProfileOpen(false)} aria-label="Close" style={{ position: "absolute", right: 14, top: 12, border: 0, background: "transparent", color: "#64748b", fontSize: 26, cursor: "pointer" }}>×</button>
+          <div style={{ display: "grid", justifyItems: "center", gap: 10, paddingTop: 8 }}>
+            {account?.avatar ? <img src={account.avatar} alt="" referrerPolicy="no-referrer" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", border: "3px solid #e5efff" }} /> : <div style={{ width: 76, height: 76, borderRadius: "50%", display: "grid", placeItems: "center", background: "#e8f1ff", color: "#1677ff" }}><UserRound size={34} /></div>}
+            <div><h2 style={{ margin: 0, fontSize: 22 }}>{bn ? "আমার প্রোফাইল" : "My profile"}</h2><p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 13 }}>{bn ? "আপনার MAVO অ্যাকাউন্টের তথ্য" : "Your MAVO account details"}</p></div>
+          </div>
+          {account ? <div style={{ display: "grid", gap: 10, textAlign: "left", background: "#f5f8fc", borderRadius: 12, padding: 14 }}>
+            <div><small style={{ color: "#64748b" }}>{bn ? "নাম" : "Name"}</small><div style={{ fontWeight: 650, overflowWrap: "anywhere" }}>{account.name || (bn ? "নাম দেওয়া নেই" : "Name not provided")}</div></div>
+            <div><small style={{ color: "#64748b" }}>Gmail</small><div style={{ fontWeight: 650, overflowWrap: "anywhere" }}>{account.email || (bn ? "ইমেইল পাওয়া যায়নি" : "Email unavailable")}</div></div>
+            <div><small style={{ color: "#64748b" }}>{bn ? "অ্যাকাউন্ট" : "Account"}</small><div style={{ fontWeight: 650 }}>{bn ? "Google দিয়ে সংযুক্ত" : "Connected with Google"}</div></div>
+          </div> : <p style={{ margin: 0, color: "#64748b" }}>{bn ? "আপনার অ্যাকাউন্ট দেখতে Google দিয়ে লগইন করুন।" : "Sign in with Google to view your account."}</p>}
+          {account ? <button onClick={signIn} style={{ border: 0, borderRadius: 11, padding: 13, background: "#e8f1ff", color: "#145fc4", fontWeight: 700, cursor: "pointer" }}>{bn ? "লগআউট করুন" : "Sign out"}</button> : <button onClick={() => { setProfileOpen(false); void signIn(); }} style={{ border: 0, borderRadius: 11, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{bn ? "Google দিয়ে লগইন" : "Sign in with Google"}</button>}
+        </section>
+      </div>}
+
       {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
         <form onSubmit={submitSellerApplication} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -302,7 +320,7 @@ export default function App() {
       </div>}
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
 
-      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button onClick={() => announce(bn ? "প্রোফাইল ও লগইন পরবর্তী ধাপে যুক্ত হবে" : "Profile and sign-in are coming soon")}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
+      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => announce(bn ? "ইনবক্স পরবর্তী ধাপে যুক্ত হবে" : "Inbox is coming soon")}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button className={profileOpen ? "active" : ""} onClick={() => { setProfileOpen(true); setActiveTab("Profile"); }}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
       {notice && <div className="toast" role="status">{notice}</div>}
     </div>
   );
