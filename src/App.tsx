@@ -169,8 +169,7 @@ export default function App() {
     setSellerFormOpen(true);
   };
 
-  const submitSellerApplication = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitSellerApplication = async () => {
     setSellerFormError("");
     if (sellerSubmitting) return;
     const requiredFields: Array<[string, string]> = [
@@ -344,7 +343,7 @@ export default function App() {
       </div>}
 
       {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <form noValidate onSubmit={submitSellerApplication} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
+        <form noValidate onSubmit={(event) => { event.preventDefault(); void submitSellerApplication(); }} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 style={{ margin: 0, fontSize: 21 }}>{bn ? "MAVO বিক্রেতা আবেদন" : "MAVO seller application"}</h2>
             <button type="button" onClick={() => setSellerFormOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 24, cursor: "pointer" }}>×</button>
@@ -395,7 +394,7 @@ export default function App() {
           <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13 }}><input required type="checkbox" checked={sellerAgreement} onChange={e => setSellerAgreement(e.target.checked)} />{bn ? "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতিমালা মেনে চলব।" : "I confirm these details are accurate and agree to follow MAVO seller rules."}</label>
           <p style={{ margin: 0, color: "#8a5b16", fontSize: 12 }}>{bn ? "আবেদন জমা হলে পরের ধাপে bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিতে হবে। অ্যাডমিন পেমেন্ট যাচাই করবেন।" : "After submitting, you will be asked to pay ৳99 via bKash/Nagad and submit the transaction ID. An admin will verify the payment."}</p>
           {sellerFormError && <p role="alert" style={{ margin: 0, padding: 11, borderRadius: 9, background: "#fff1f0", color: "#b42318", fontSize: 13, fontWeight: 600 }}>{sellerFormError}</p>}
-          <button type="submit" disabled={sellerSubmitting} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
+          <button type="button" disabled={sellerSubmitting} onClick={() => { void submitSellerApplication(); }} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
         </form>
       </div>}
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
