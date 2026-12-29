@@ -173,9 +173,27 @@ export default function App() {
     event.preventDefault();
     setSellerFormError("");
     if (sellerSubmitting) return;
-    const missingRequired = [sellerOwnerName, sellerBusinessName, sellerPhone, sellerBusinessType, sellerCategories, sellerDescription, sellerAddress, sellerDistrict, sellerUpazila, sellerTradeLicense, sellerFulfillment, sellerExpectedOrders, sellerReturnPolicy].some((value) => !String(value).trim());
-    if (missingRequired || !sellerAgreement) {
-      setSellerFormError(bn ? "সব প্রয়োজনীয় ঘর পূরণ করুন এবং নীতিমালায় সম্মতি দিন। জেলা নির্বাচন করার পর উপজেলা আবার নির্বাচন করুন।" : "Complete every required field and accept the seller agreement. After choosing a district, select the upazila again.");
+    const requiredFields: Array<[string, string]> = [
+      [sellerOwnerName, bn ? "মালিকের নাম" : "Owner name"],
+      [sellerBusinessName, bn ? "দোকানের নাম" : "Store name"],
+      [sellerPhone, bn ? "মোবাইল নম্বর" : "Phone number"],
+      [sellerBusinessType, bn ? "ব্যবসার ধরন" : "Business type"],
+      [sellerCategories, bn ? "পণ্যের ক্যাটাগরি" : "Product category"],
+      [sellerDescription, bn ? "ব্যবসার বিবরণ" : "Business description"],
+      [sellerAddress, bn ? "দোকানের ঠিকানা" : "Store address"],
+      [sellerDistrict, bn ? "জেলা" : "District"],
+      [sellerUpazila, bn ? "উপজেলা" : "Upazila"],
+      [sellerTradeLicense, bn ? "ট্রেড লাইসেন্সের অবস্থা" : "Trade licence status"],
+      [sellerFulfillment, bn ? "ডেলিভারি পদ্ধতি" : "Delivery method"],
+      [sellerExpectedOrders, bn ? "মাসিক অর্ডার ক্ষমতা" : "Monthly order capacity"],
+      [sellerReturnPolicy, bn ? "রিটার্ন নীতি" : "Return policy"],
+    ];
+    const missingLabels = requiredFields.filter(([value]) => !String(value).trim()).map(([, label]) => label);
+    const validUpazila = selectedLocationDistrict?.upazilas.some((item) => item.bn === sellerUpazila) ?? false;
+    if (!validUpazila && !missingLabels.includes(bn ? "উপজেলা" : "Upazila")) missingLabels.push(bn ? "সঠিক উপজেলা" : "Valid upazila");
+    if (!sellerAgreement) missingLabels.push(bn ? "নীতিমালায় সম্মতি" : "Seller agreement");
+    if (missingLabels.length) {
+      setSellerFormError((bn ? "এই তথ্যগুলো ঠিক করুন: " : "Please complete or correct: ") + missingLabels.join(", "));
       return;
     }
     if (!supabase) {
