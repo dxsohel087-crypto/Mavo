@@ -77,7 +77,9 @@ export default function App() {
   const [sellerPaymentProvider, setSellerPaymentProvider] = useState("bkash");
   const [sellerTransactionId, setSellerTransactionId] = useState("");
   const [sellerPaymentSubmitting, setSellerPaymentSubmitting] = useState(false);
-  const sellerPaymentNumbers = { bkash: import.meta.env.VITE_MAVO_BKASH_MERCHANT_NUMBER, nagad: import.meta.env.VITE_MAVO_NAGAD_MERCHANT_NUMBER };
+  // Public payment destination approved by the owner for display on MAVO.
+  const publicSellerPaymentNumber = "01796314397";
+  const sellerPaymentNumbers = { bkash: publicSellerPaymentNumber, nagad: publicSellerPaymentNumber };
 
   const bn = language === "bn";
   const locationDistricts = bangladeshLocations as LocationDistrict[];
@@ -272,10 +274,10 @@ export default function App() {
       {sellerPaymentOpen && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1050, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
         <form onSubmit={submitSellerPaymentReference} style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, display: "grid", gap: 12 }}>
           <h2>{bn ? "বিক্রেতা যাচাইকরণ — ৳৯৯" : "Seller verification — ৳99"}</h2>
-          <p>{bn ? "আবেদন সংরক্ষিত হয়েছে। অফিসিয়াল নম্বর প্রকাশ না হওয়া পর্যন্ত টাকা পাঠাবেন না।" : "Application saved. Do not send money until the official payment number is published."}</p>
-          <label>{bn ? "পেমেন্ট মাধ্যম" : "Payment method"} <select value={sellerPaymentProvider} onChange={e => setSellerPaymentProvider(e.target.value)}><option value="bkash">bKash — {sellerPaymentNumbers.bkash || "Not configured"}</option><option value="nagad">Nagad — {sellerPaymentNumbers.nagad || "Not configured"}</option></select></label>
+          <p>{bn ? <>আবেদন সংরক্ষিত হয়েছে। নির্বাচিত মাধ্যমে নিচের নম্বরে ৳৯৯ পাঠান। নম্বরটি MAVO-এর প্রকাশ্য পেমেন্ট নম্বর।</> : <>Application saved. Send ৳99 to the number shown below using the selected payment method. This is MAVO’s public payment number.</>}</p>
+          <label>{bn ? "পেমেন্ট মাধ্যম" : "Payment method"} <select value={sellerPaymentProvider} onChange={e => setSellerPaymentProvider(e.target.value)}><option value="bkash">bKash</option><option value="nagad">Nagad</option></select><div style={{ marginTop: 8, padding: 12, borderRadius: 10, background: "#f1f6ff", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><strong style={{ fontSize: 18, letterSpacing: 1 }}>{sellerPaymentNumbers[sellerPaymentProvider as "bkash" | "nagad"]}</strong><button type="button" onClick={() => { void navigator.clipboard?.writeText(sellerPaymentNumbers[sellerPaymentProvider as "bkash" | "nagad"]); announce(bn ? "পেমেন্ট নম্বর কপি হয়েছে।" : "Payment number copied."); }}>{bn ? "কপি" : "Copy"}</button></div></label>
           <label>Transaction ID <input required minLength={6} maxLength={80} value={sellerTransactionId} onChange={e => setSellerTransactionId(e.target.value)} /></label>
-          <p>{bn ? "রেফারেন্স জমা হলে Pending থাকবে; অ্যাডমিন যাচাই করবেন।" : "The reference remains pending until an admin verifies it."}</p>
+          <p>{bn ? "টাকা পাঠানোর পর Transaction ID লিখে জমা দিন। অ্যাডমিন পেমেন্ট যাচাই করবেন।" : "After sending the payment, enter the transaction ID. An admin will verify it."}</p>
           <button type="submit" disabled={sellerPaymentSubmitting || !sellerPaymentNumbers[sellerPaymentProvider]?.trim()}>{sellerPaymentSubmitting ? "Submitting..." : (bn ? "Transaction ID জমা দিন" : "Submit transaction ID")}</button>
           <button type="button" onClick={() => setSellerPaymentOpen(false)}>{bn ? "পরে করব" : "Do this later"}</button>
         </form>
