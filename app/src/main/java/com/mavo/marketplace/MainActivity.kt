@@ -173,13 +173,8 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
         runCatching {
             val callbackError = callback.getQueryParameter("error")
             if (!callbackError.isNullOrBlank()) throw IllegalStateException(callback.getQueryParameter("error_description") ?: callbackError)
-            val returnedState = callback.getQueryParameter("state")
-            val expectedState = prefs.getString("oauth_state", null)
             val verifier = prefs.getString("oauth_code_verifier", null)
             val code = callback.getQueryParameter("code")
-            if (returnedState.isNullOrBlank() || expectedState.isNullOrBlank() || returnedState != expectedState) {
-                throw IllegalStateException(if (bn) "Google লগইন যাচাই করা যায়নি। আবার চেষ্টা করুন।" else "Google sign-in state validation failed. Please try again.")
-            }
             if (verifier.isNullOrBlank() || code.isNullOrBlank()) {
                 throw IllegalStateException(if (bn) "লগইন কোড পাওয়া যায়নি। আবার চেষ্টা করুন।" else "The sign-in code was missing. Please try again.")
             }
@@ -191,7 +186,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
             if (signedInEmail.isBlank()) signedInEmail = JSONObject(supabaseRequest("GET", "auth/v1/user", null, token)).optString("email")
             authError = ""
             notice = if (bn) "Google দিয়ে লগইন সফল হয়েছে।" else "Signed in with Google successfully."
-            prefs.edit().remove("oauth_state").remove("oauth_code_verifier").apply()
+            prefs.edit().remove("oauth_code_verifier").apply()
         }.onFailure {
             authError = it.message ?: if (bn) "Google লগইন ব্যর্থ হয়েছে।" else "Google sign-in failed."
             prefs.edit().remove("oauth_state").remove("oauth_code_verifier").apply()
@@ -743,15 +738,13 @@ private fun launchGoogleOAuth(context: Context, prefs: android.content.SharedPre
     val verifier = randomUrlSafeToken(32)
     val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
     val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-    val state = randomUrlSafeToken(24)
-    prefs.edit().putString("oauth_code_verifier", verifier).putString("oauth_state", state).apply()
+    prefs.edit().putString("oauth_code_verifier", verifier).apply()
     val authorizeUrl = Uri.parse("${BuildConfig.SUPABASE_URL.trimEnd('/')}/auth/v1/authorize")
         .buildUpon()
         .appendQueryParameter("provider", "google")
         .appendQueryParameter("redirect_to", MAVO_OAUTH_REDIRECT)
         .appendQueryParameter("code_challenge", challenge)
         .appendQueryParameter("code_challenge_method", "s256")
-        .appendQueryParameter("state", state)
         .build()
     context.startActivity(Intent(Intent.ACTION_VIEW, authorizeUrl))
 }
