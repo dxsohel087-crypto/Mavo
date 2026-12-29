@@ -1,6 +1,8 @@
 package com.mavo.marketplace
 
 import android.os.Bundle
+import android.net.Uri
+import android.media.MediaMetadataRetriever
 import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
@@ -9,6 +11,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -72,6 +76,15 @@ private fun MavoApp() {
     var sellerReviewed by remember { mutableStateOf(false) }
     var sellerSubmitRequested by remember { mutableStateOf(false) }
     var sellerSubmitBusy by remember { mutableStateOf(false) }
+    var productName by remember { mutableStateOf("") }
+    var productDescription by remember { mutableStateOf("") }
+    var productPrice by remember { mutableStateOf("") }
+    var productStock by remember { mutableStateOf("1") }
+    var productPostType by remember { mutableStateOf("photo") }
+    var selectedProductPhotos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var selectedProductVideo by remember { mutableStateOf<Uri?>(null) }
+    var productUploadRequested by remember { mutableStateOf(false) }
+    var productUploadBusy by remember { mutableStateOf(false) }
     var ownerName by remember { mutableStateOf("") }
     var businessType by remember { mutableStateOf("") }
     var productCategories by remember { mutableStateOf("") }
@@ -148,6 +161,14 @@ private fun MavoApp() {
                 signedInEmail = ""
             } else signedInEmail = JSONObject(verified).optString("email", signedInEmail)
         }
+    }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        selectedProductPhotos = uris.take(5)
+        selectedProductVideo = null
+    }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        selectedProductVideo = uri
+        selectedProductPhotos = emptyList()
     }
     val locationJson = remember { runCatching { context.assets.open("bangladesh_locations.json").bufferedReader().use { JSONObject(it.readText()) } }.getOrNull() }
     val locationDistricts = remember(locationJson) {
@@ -402,6 +423,79 @@ private fun MavoApp() {
                                 }
                             }
                             Text(if (bn) "পরবর্তী ধাপে Google লগইন ও সার্ভার সংযোগের পর আবেদন জমা এবং ৳৯৯ যাচাইকরণ ফি যুক্ত হবে। এখন কোনো টাকা কাটা হবে না।" else "Application submission and the ৳99 verification fee will be added after Google sign-in and backend setup. No payment is taken now.", color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            Divider(color = Color(0xFF29415F), thickness = 1.dp)
+                            Text(if (bn) "দোকানের পণ্য আপলোড" else "Upload a store product", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(if (bn) "অনুমোদিত Seller অ্যাকাউন্ট ও লগইন প্রয়োজন। ছবি পোস্টে ১–৫টি ছবি অথবা ভিডিও পোস্টে সর্বোচ্চ ৩০ সেকেন্ডের ১টি ভিডিও দিন।" else "Requires an approved seller account and sign-in. Add 1–5 photos or one video up to 30 seconds.", color = Muted, fontSize = 12.sp)
+                            OutlinedTextField(productName, { productName = it }, label = { Text(if (bn) "পণ্যের নাম" else "Product name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(productDescription, { productDescription = it }, label = { Text(if (bn) "পণ্যের বিবরণ" else "Description") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                            OutlinedTextField(productPrice, { productPrice = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text(if (bn) "দাম (৳)" else "Price (BDT)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(productStock, { productStock = it.filter(Char::isDigit) }, label = { Text(if (bn) "স্টক পরিমাণ" else "Stock quantity") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(selected = productPostType == "photo", onClick = { productPostType = "photo"; selectedProductVideo = null }, label = { Text(if (bn) "ছবি পোস্ট" else "Photo post") })
+                                FilterChip(selected = productPostType == "video", onClick = { productPostType = "video"; selectedProductPhotos = emptyList() }, label = { Text(if (bn) "ভিডিও পোস্ট" else "Video post") })
+                            }
+                            if (productPostType == "photo") {
+                                OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ছবি বাছাই করুন (সর্বোচ্চ ৫টি)" else "Choose photos (up to 5)") }
+                                Text(if (bn) "নির্বাচিত ছবি: ${selectedProductPhotos.size}" else "Selected photos: ${selectedProductPhotos.size}", color = Muted, fontSize = 12.sp)
+                            } else {
+                                OutlinedButton(onClick = { videoPicker.launch("video/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ভিডিও বাছাই করুন" else "Choose video") }
+                                Text(if (selectedProductVideo == null) { if (bn) "কোনো ভিডিও বাছাই হয়নি" else "No video selected" } else { if (bn) "ভিডিও বাছাই হয়েছে" else "Video selected" }, color = Muted, fontSize = 12.sp)
+                            }
+                            Button(onClick = { productUploadRequested = true }, enabled = !productUploadBusy && productName.isNotBlank() && (productPrice.toDoubleOrNull() ?: 0.0) > 0 && (productStock.toIntOrNull() ?: 0) > 0 && (if (productPostType == "photo") selectedProductPhotos.isNotEmpty() else selectedProductVideo != null), modifier = Modifier.fillMaxWidth()) {
+                                if (productUploadBusy) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp)) else Text(if (bn) "পণ্য আপলোড ও প্রকাশ করুন" else "Upload and publish product")
+                            }
+                            LaunchedEffect(productUploadRequested) {
+                                if (productUploadRequested) {
+                                    productUploadBusy = true
+                                    runCatching {
+                                        if (accessToken.isBlank()) throw IllegalStateException(if (bn) "আগে লগইন করুন।" else "Please sign in first.")
+                                        val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, accessToken))
+                                        val userId = user.getString("id")
+                                        val storeRaw = supabaseRequest("GET", "rest/v1/stores?select=id&owner_id=eq.$userId&is_active=eq.true&limit=1", null, accessToken)
+                                        val storeRows = org.json.JSONArray(storeRaw)
+                                        if (storeRows.length() == 0) throw IllegalStateException(if (bn) "আপনার Seller আবেদন অনুমোদিত হয়নি বা দোকান সক্রিয় নয়।" else "Your seller account is not approved or the store is inactive.")
+                                        val storeId = storeRows.getJSONObject(0).getString("id")
+                                        var videoDuration: Int? = null
+                                        if (productPostType == "photo" && selectedProductPhotos.isEmpty()) throw IllegalStateException(if (bn) "কমপক্ষে একটি ছবি বাছাই করুন।" else "Choose at least one photo.")
+                                        if (productPostType == "photo" && selectedProductPhotos.size > 5) throw IllegalStateException(if (bn) "সর্বোচ্চ ৫টি ছবি দেওয়া যাবে।" else "Choose no more than five photos.")
+                                        if (productPostType == "video") {
+                                            val videoUri = selectedProductVideo ?: throw IllegalStateException(if (bn) "একটি ভিডিও বাছাই করুন।" else "Choose one video.")
+                                            val retriever = MediaMetadataRetriever()
+                                            try {
+                                                retriever.setDataSource(context, videoUri)
+                                                videoDuration = ((retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000L).toInt()
+                                            } finally { retriever.release() }
+                                            if (videoDuration == null || videoDuration!! !in 1..30) throw IllegalStateException(if (bn) "ভিডিও ১ থেকে ৩০ সেকেন্ডের মধ্যে হতে হবে।" else "Video must be between 1 and 30 seconds.")
+                                        }
+                                        val productPayload = JSONObject().apply {
+                                            put("store_id", storeId); put("name", productName.trim()); put("description", productDescription.trim())
+                                            put("post_type", productPostType); put("selling_price_bdt", productPrice.toDouble()); put("stock_quantity", productStock.toInt()); put("status", "draft")
+                                        }
+                                        val created = org.json.JSONArray(supabaseRequest("POST", "rest/v1/products", productPayload, accessToken, "return=representation"))
+                                        if (created.length() == 0) throw IllegalStateException("Product could not be created.")
+                                        val productId = created.getJSONObject(0).getString("id")
+                                        val mediaRows = org.json.JSONArray()
+                                        if (productPostType == "photo") {
+                                            selectedProductPhotos.forEachIndexed { index, uri ->
+                                                val url = uploadProductMedia(context, uri, accessToken, userId, productId, index)
+                                                mediaRows.put(JSONObject().put("product_id", productId).put("media_url", url).put("media_kind", "photo").put("sort_order", index))
+                                            }
+                                        } else {
+                                            val url = uploadProductMedia(context, selectedProductVideo!!, accessToken, userId, productId, 0)
+                                            mediaRows.put(JSONObject().put("product_id", productId).put("media_url", url).put("media_kind", "video").put("sort_order", 0).put("duration_seconds", videoDuration))
+                                        }
+                                        supabaseRequest("POST", "rest/v1/product_media", mediaRows, accessToken, "return=minimal")
+                                        supabaseRequest("PATCH", "rest/v1/products?id=eq.$productId", JSONObject().put("status", "active"), accessToken, "return=minimal")
+                                    }.onSuccess {
+                                        notice = if (bn) "পণ্য সফলভাবে আপলোড ও প্রকাশ হয়েছে।" else "Product uploaded and published successfully."
+                                        productName = ""; productDescription = ""; productPrice = ""; productStock = "1"
+                                        selectedProductPhotos = emptyList(); selectedProductVideo = null
+                                        catalog = fetchActiveProducts()
+                                    }.onFailure { notice = if (bn) "পণ্য আপলোড হয়নি: ${it.message}" else "Product upload failed: ${it.message}" }
+                                    productUploadBusy = false
+                                    productUploadRequested = false
+                                }
+                            }
                         }
                     }
                     tab == "Inbox" -> {
@@ -544,6 +638,38 @@ private suspend fun submitSellerApplication(token: String, details: JSONObject) 
     if (userId.isBlank()) throw IllegalStateException("Could not identify your signed-in account.")
     details.put("user_id", userId)
     supabaseRequest("POST", "rest/v1/seller_applications", details, token, "return=representation")
+}
+
+private suspend fun uploadProductMedia(context: Context, uri: Uri, token: String, userId: String, productId: String, index: Int): String = withContext(Dispatchers.IO) {
+    val mime = context.contentResolver.getType(uri) ?: throw IllegalStateException("Could not identify selected media type.")
+    val isImage = mime.startsWith("image/")
+    val isVideo = mime.startsWith("video/")
+    if (!isImage && !isVideo) throw IllegalStateException("Only image or video files are allowed.")
+    val extension = when (mime.lowercase()) {
+        "image/jpeg" -> "jpg"; "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"
+        "video/mp4" -> "mp4"; "video/quicktime" -> "mov"; "video/webm" -> "webm"
+        else -> if (isImage) "jpg" else "mp4"
+    }
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("Could not read selected file.")
+    val maxBytes = if (isVideo) 50L * 1024L * 1024L else 10L * 1024L * 1024L
+    if (bytes.isEmpty() || bytes.size.toLong() > maxBytes) throw IllegalStateException(if (isVideo) "Video must be 50 MB or smaller." else "Each photo must be 10 MB or smaller.")
+    val fileName = "${System.currentTimeMillis()}_${index}.$extension"
+    val objectPath = "$userId/$productId/$fileName"
+    val endpoint = URL("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/product-media/$objectPath")
+    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"; connectTimeout = 20000; readTimeout = 60000; doOutput = true
+        setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY)
+        setRequestProperty("Authorization", "Bearer $token")
+        setRequestProperty("Content-Type", mime)
+        setRequestProperty("x-upsert", "false")
+    }
+    try {
+        connection.outputStream.use { it.write(bytes) }
+        val code = connection.responseCode
+        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw IllegalStateException("Media storage upload failed ($code): $response")
+    } finally { connection.disconnect() }
+    "${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/product-media/$objectPath"
 }
 
 private suspend fun authenticateEmail(email: String, password: String, signup: Boolean): JSONObject {
