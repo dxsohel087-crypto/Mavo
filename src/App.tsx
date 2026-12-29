@@ -170,56 +170,76 @@ export default function App() {
 
   const submitSellerApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase || !account || sellerSubmitting) return;
-    setSellerSubmitting(true);
-    const { data: application, error } = await supabase.from("seller_applications").insert({
-      user_id: account.id,
-      business_name: sellerBusinessName.trim(),
-      contact_phone: sellerPhone.trim(),
-      district: sellerDistrict.trim(),
-      owner_full_name: sellerOwnerName.trim(),
-      business_type: sellerBusinessType,
-      product_categories: sellerCategories.trim(),
-      business_description: sellerDescription.trim(),
-      business_address: sellerAddress.trim(),
-      upazila: sellerUpazila.trim(),
-      trade_license_status: sellerTradeLicense,
-      online_presence_url: sellerOnlineUrl.trim() || null,
-      fulfillment_method: sellerFulfillment,
-      return_policy: sellerReturnPolicy.trim(),
-      expected_monthly_orders: sellerExpectedOrders,
-      seller_agreement_accepted: sellerAgreement,
-    }).select("id").single();
-    setSellerSubmitting(false);
-    if (error) {
-      const duplicate = error.code === "23505";
-      announce(duplicate
-        ? (bn ? "আপনার একটি আবেদন আগে থেকেই জমা আছে।" : "You already have an open seller application.")
-        : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message));
+    if (sellerSubmitting) return;
+    if (!supabase) {
+      announce(bn ? "MAVO সার্ভারের সঙ্গে সংযোগ নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।" : "MAVO server is not connected. Refresh the page and try again.");
       return;
     }
-    if (!application) { announce(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again."); return; }
-    setSellerFormOpen(false);
-    setSellerApplicationId(application.id);
-    setSellerPaymentOpen(true);
-    setSellerBusinessName("");
-    setSellerPhone("");
-    setSellerDistrict("");
-    setSellerOwnerName("");
-    setSellerBusinessType("individual");
-    setSellerCategories("");
-    setSellerDescription("");
-    setSellerAddress("");
-    setSellerUpazila("");
-    setSellerTradeLicense("not_required");
-    setSellerOnlineUrl("");
-    setSellerFulfillment("both");
-    setSellerReturnPolicy("");
-    setSellerExpectedOrders("1-10");
-    setSellerAgreement(false);
-    announce(bn
-      ? "আবেদন জমা হয়েছে। এখন bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিন।"
-      : "Application submitted. Send ৳99 via bKash/Nagad and submit the transaction ID.");
+    if (!account) {
+      announce(bn ? "আপনার লগইন সেশন শেষ হয়েছে। আবার Google দিয়ে লগইন করুন।" : "Your sign-in session has expired. Please sign in with Google again.");
+      return;
+    }
+
+    setSellerSubmitting(true);
+    try {
+      const { data: application, error } = await supabase.from("seller_applications").insert({
+        user_id: account.id,
+        business_name: sellerBusinessName.trim(),
+        contact_phone: sellerPhone.trim(),
+        district: sellerDistrict.trim(),
+        owner_full_name: sellerOwnerName.trim(),
+        business_type: sellerBusinessType,
+        product_categories: sellerCategories.trim(),
+        business_description: sellerDescription.trim(),
+        business_address: sellerAddress.trim(),
+        upazila: sellerUpazila.trim(),
+        trade_license_status: sellerTradeLicense,
+        online_presence_url: sellerOnlineUrl.trim() || null,
+        fulfillment_method: sellerFulfillment,
+        return_policy: sellerReturnPolicy.trim(),
+        expected_monthly_orders: sellerExpectedOrders,
+        seller_agreement_accepted: sellerAgreement,
+      }).select("id").single();
+
+      if (error) {
+        const duplicate = error.code === "23505";
+        announce(duplicate
+          ? (bn ? "আপনার একটি আবেদন আগে থেকেই জমা আছে।" : "You already have an open seller application.")
+          : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message));
+        return;
+      }
+      if (!application?.id) {
+        announce(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again.");
+        return;
+      }
+
+      setSellerFormOpen(false);
+      setSellerApplicationId(application.id);
+      setSellerPaymentOpen(true);
+      setSellerBusinessName("");
+      setSellerPhone("");
+      setSellerDistrict("");
+      setSellerOwnerName("");
+      setSellerBusinessType("individual");
+      setSellerCategories("");
+      setSellerDescription("");
+      setSellerAddress("");
+      setSellerUpazila("");
+      setSellerTradeLicense("not_required");
+      setSellerOnlineUrl("");
+      setSellerFulfillment("both");
+      setSellerReturnPolicy("");
+      setSellerExpectedOrders("1-10");
+      setSellerAgreement(false);
+      announce(bn
+        ? "আবেদন জমা হয়েছে। এখন bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিন।"
+        : "Application submitted. Send ৳99 via bKash/Nagad and submit the transaction ID.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      announce((bn ? "সার্ভার সমস্যার কারণে আবেদন জমা হয়নি: " : "Application failed because of a server error: ") + message);
+    } finally {
+      setSellerSubmitting(false);
+    }
   };
 
 
