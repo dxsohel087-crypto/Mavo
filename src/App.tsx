@@ -72,6 +72,12 @@ export default function App() {
   const [sellerExpectedOrders, setSellerExpectedOrders] = useState("1-10");
   const [sellerAgreement, setSellerAgreement] = useState(false);
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
+  const [sellerPaymentOpen, setSellerPaymentOpen] = useState(false);
+  const [sellerApplicationId, setSellerApplicationId] = useState("");
+  const [sellerPaymentProvider, setSellerPaymentProvider] = useState("bkash");
+  const [sellerTransactionId, setSellerTransactionId] = useState("");
+  const [sellerPaymentSubmitting, setSellerPaymentSubmitting] = useState(false);
+  const sellerPaymentNumbers = { bkash: import.meta.env.VITE_MAVO_BKASH_MERCHANT_NUMBER, nagad: import.meta.env.VITE_MAVO_NAGAD_MERCHANT_NUMBER };
 
   const bn = language === "bn";
   const locationDistricts = bangladeshLocations as LocationDistrict[];
@@ -108,7 +114,19 @@ export default function App() {
           symbol: "📦",
         })));
       });
-    return () => { active = false; subscription.unsubscribe(); };
+    const submitSellerPaymentReference = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || !sellerApplicationId || sellerPaymentSubmitting) return;
+    if (!sellerPaymentNumbers[sellerPaymentProvider]?.trim()) { announce(bn ? "MAVO-এর অফিসিয়াল পেমেন্ট নম্বর সেট করা হয়নি।" : "MAVO payment number is not configured."); return; }
+    setSellerPaymentSubmitting(true);
+    const { error } = await supabase.rpc("submit_seller_verification_reference", { p_application_id: sellerApplicationId, p_provider: sellerPaymentProvider, p_transaction_id: sellerTransactionId.trim() });
+    setSellerPaymentSubmitting(false);
+    if (error) { announce((bn ? "জমা হয়নি: " : "Not submitted: ") + error.message); return; }
+    setSellerPaymentOpen(false); setSellerApplicationId(""); setSellerTransactionId("");
+    announce(bn ? "পেমেন্ট রেফারেন্স জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।" : "Payment reference submitted and awaiting verification.");
+  };
+
+  return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -164,7 +182,7 @@ export default function App() {
     event.preventDefault();
     if (!supabase || !account || sellerSubmitting) return;
     setSellerSubmitting(true);
-    const { error } = await supabase.from("seller_applications").insert({
+    const { data: application, error } = await supabase.from("seller_applications").insert({
       user_id: account.id,
       business_name: sellerBusinessName.trim(),
       contact_phone: sellerPhone.trim(),
@@ -181,7 +199,7 @@ export default function App() {
       return_policy: sellerReturnPolicy.trim(),
       expected_monthly_orders: sellerExpectedOrders,
       seller_agreement_accepted: sellerAgreement,
-    });
+    }).select("id").single();
     setSellerSubmitting(false);
     if (error) {
       const duplicate = error.code === "23505";
@@ -191,6 +209,8 @@ export default function App() {
       return;
     }
     setSellerFormOpen(false);
+    setSellerApplicationId(application.id);
+    setSellerPaymentOpen(true);
     setSellerBusinessName("");
     setSellerPhone("");
     setSellerDistrict("");
@@ -248,6 +268,17 @@ export default function App() {
         <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={startSellerApplication}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
       </main>
 
+      {sellerPaymentOpen && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1050, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
+        <form onSubmit={submitSellerPaymentReference} style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, display: "grid", gap: 12 }}>
+          <h2>{bn ? "বিক্রেতা যাচাইকরণ — ৳৯৯" : "Seller verification — ৳99"}</h2>
+          <p>{bn ? "আবেদন সংরক্ষিত হয়েছে। অফিসিয়াল নম্বর প্রকাশ না হওয়া পর্যন্ত টাকা পাঠাবেন না।" : "Application saved. Do not send money until the official payment number is published."}</p>
+          <label>{bn ? "পেমেন্ট মাধ্যম" : "Payment method"} <select value={sellerPaymentProvider} onChange={e => setSellerPaymentProvider(e.target.value)}><option value="bkash">bKash — {sellerPaymentNumbers.bkash || "Not configured"}</option><option value="nagad">Nagad — {sellerPaymentNumbers.nagad || "Not configured"}</option></select></label>
+          <label>Transaction ID <input required minLength={6} maxLength={80} value={sellerTransactionId} onChange={e => setSellerTransactionId(e.target.value)} /></label>
+          <p>{bn ? "রেফারেন্স জমা হলে Pending থাকবে; অ্যাডমিন যাচাই করবেন।" : "The reference remains pending until an admin verifies it."}</p>
+          <button type="submit" disabled={sellerPaymentSubmitting || !sellerPaymentNumbers[sellerPaymentProvider]?.trim()}>{sellerPaymentSubmitting ? "Submitting..." : (bn ? "Transaction ID জমা দিন" : "Submit transaction ID")}</button>
+          <button type="button" onClick={() => setSellerPaymentOpen(false)}>{bn ? "পরে করব" : "Do this later"}</button>
+        </form>
+      </div>}
       {profileOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "আপনার প্রোফাইল" : "Your profile"} onClick={() => setProfileOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
         <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 420px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 24, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 16, textAlign: "center", position: "relative" }}>
           <button type="button" onClick={() => setProfileOpen(false)} aria-label="Close" style={{ position: "absolute", right: 14, top: 12, border: 0, background: "transparent", color: "#64748b", fontSize: 26, cursor: "pointer" }}>×</button>
