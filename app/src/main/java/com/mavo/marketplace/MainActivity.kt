@@ -463,7 +463,9 @@ private fun MavoApp() {
                                             val retriever = MediaMetadataRetriever()
                                             try {
                                                 retriever.setDataSource(context, videoUri)
-                                                videoDuration = ((retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000L).toInt()
+                                                val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                                                if (durationMs !in 1000L..30000L) throw IllegalStateException(if (bn) "ভিডিও ১ থেকে ৩০ সেকেন্ডের মধ্যে হতে হবে।" else "Video must be between 1 and 30 seconds.")
+                                                videoDuration = ((durationMs + 999L) / 1000L).toInt()
                                             } finally { retriever.release() }
                                             if (videoDuration == null || videoDuration!! !in 1..30) throw IllegalStateException(if (bn) "ভিডিও ১ থেকে ৩০ সেকেন্ডের মধ্যে হতে হবে।" else "Video must be between 1 and 30 seconds.")
                                         }
