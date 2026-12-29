@@ -114,18 +114,6 @@ export default function App() {
           symbol: "📦",
         })));
       });
-    const submitSellerPaymentReference = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!supabase || !sellerApplicationId || sellerPaymentSubmitting) return;
-    if (!sellerPaymentNumbers[sellerPaymentProvider]?.trim()) { announce(bn ? "MAVO-এর অফিসিয়াল পেমেন্ট নম্বর সেট করা হয়নি।" : "MAVO payment number is not configured."); return; }
-    setSellerPaymentSubmitting(true);
-    const { error } = await supabase.rpc("submit_seller_verification_reference", { p_application_id: sellerApplicationId, p_provider: sellerPaymentProvider, p_transaction_id: sellerTransactionId.trim() });
-    setSellerPaymentSubmitting(false);
-    if (error) { announce((bn ? "জমা হয়নি: " : "Not submitted: ") + error.message); return; }
-    setSellerPaymentOpen(false); setSellerApplicationId(""); setSellerTransactionId("");
-    announce(bn ? "পেমেন্ট রেফারেন্স জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।" : "Payment reference submitted and awaiting verification.");
-  };
-
   return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
@@ -231,6 +219,18 @@ export default function App() {
       : "Application submitted. The ৳99 verification payment step still needs to be activated.");
   };
 
+
+  const submitSellerPaymentReference = async (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  if (!supabase || !sellerApplicationId || sellerPaymentSubmitting) return;
+  if (!sellerPaymentNumbers[sellerPaymentProvider]?.trim()) { announce(bn ? "MAVO-এর অফিসিয়াল পেমেন্ট নম্বর সেট করা হয়নি।" : "MAVO payment number is not configured."); return; }
+  setSellerPaymentSubmitting(true);
+  const { error } = await supabase.rpc("submit_seller_verification_reference", { p_application_id: sellerApplicationId, p_provider: sellerPaymentProvider, p_transaction_id: sellerTransactionId.trim() });
+  setSellerPaymentSubmitting(false);
+  if (error) { announce((bn ? "জমা হয়নি: " : "Not submitted: ") + error.message); return; }
+  setSellerPaymentOpen(false); setSellerApplicationId(""); setSellerTransactionId("");
+  announce(bn ? "পেমেন্ট রেফারেন্স জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।" : "Payment reference submitted and awaiting verification.");
+  };
 
   return (
     <div className="app-shell">
