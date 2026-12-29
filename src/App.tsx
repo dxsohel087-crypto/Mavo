@@ -196,6 +196,7 @@ export default function App() {
         : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message));
       return;
     }
+    if (!application) { announce(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again."); return; }
     setSellerFormOpen(false);
     setSellerApplicationId(application.id);
     setSellerPaymentOpen(true);
