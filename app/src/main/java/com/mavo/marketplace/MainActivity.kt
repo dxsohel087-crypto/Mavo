@@ -4,6 +4,10 @@ import android.os.Bundle
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.content.Context
+import android.content.Intent
+import android.util.Base64
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -51,14 +55,25 @@ private val demoProducts = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private var oauthCallbackUri by mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MavoApp() }
+        oauthCallbackUri = intent?.data
+        setContent {
+            MavoApp(oauthCallbackUri = oauthCallbackUri, onOAuthCallbackHandled = { oauthCallbackUri = null })
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        oauthCallbackUri = intent.data
     }
 }
 
 @Composable
-private fun MavoApp() {
+private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("mavo_local", Context.MODE_PRIVATE) }
     var bn by remember { mutableStateOf(prefs.getBoolean("bn", true)) }
@@ -152,6 +167,36 @@ private fun MavoApp() {
             .putString("auth_email", authEmail)
             .apply()
         if (accessToken.isNotBlank()) runCatching { syncBuyerData(accessToken, saved, cart) }
+    }
+    LaunchedEffect(oauthCallbackUri) {
+        val callback = oauthCallbackUri ?: return@LaunchedEffect
+        runCatching {
+            val callbackError = callback.getQueryParameter("error")
+            if (!callbackError.isNullOrBlank()) throw IllegalStateException(callback.getQueryParameter("error_description") ?: callbackError)
+            val returnedState = callback.getQueryParameter("state")
+            val expectedState = prefs.getString("oauth_state", null)
+            val verifier = prefs.getString("oauth_code_verifier", null)
+            val code = callback.getQueryParameter("code")
+            if (returnedState.isNullOrBlank() || expectedState.isNullOrBlank() || returnedState != expectedState) {
+                throw IllegalStateException(if (bn) "Google লগইন যাচাই করা যায়নি। আবার চেষ্টা করুন।" else "Google sign-in state validation failed. Please try again.")
+            }
+            if (verifier.isNullOrBlank() || code.isNullOrBlank()) {
+                throw IllegalStateException(if (bn) "লগইন কোড পাওয়া যায়নি। আবার চেষ্টা করুন।" else "The sign-in code was missing. Please try again.")
+            }
+            val session = exchangeGoogleOAuthCode(code, verifier)
+            val token = session.optString("access_token")
+            if (token.isBlank()) throw IllegalStateException(if (bn) "Google লগইন সম্পন্ন হয়নি।" else "Google sign-in did not return a session.")
+            accessToken = token
+            signedInEmail = session.optJSONObject("user")?.optString("email").orEmpty()
+            if (signedInEmail.isBlank()) signedInEmail = JSONObject(supabaseRequest("GET", "auth/v1/user", null, token)).optString("email")
+            authError = ""
+            notice = if (bn) "Google দিয়ে লগইন সফল হয়েছে।" else "Signed in with Google successfully."
+            prefs.edit().remove("oauth_state").remove("oauth_code_verifier").apply()
+        }.onFailure {
+            authError = it.message ?: if (bn) "Google লগইন ব্যর্থ হয়েছে।" else "Google sign-in failed."
+            prefs.edit().remove("oauth_state").remove("oauth_code_verifier").apply()
+        }
+        onOAuthCallbackHandled()
     }
     LaunchedEffect(accessToken) {
         if (accessToken.isNotBlank()) {
@@ -594,8 +639,20 @@ private fun MavoApp() {
                                     }
                                 }
                                 if (authLoading) CircularProgressIndicator(color = Blue)
+                                OutlinedButton(
+                                    enabled = !authLoading,
+                                    onClick = {
+                                        authError = ""
+                                        runCatching { launchGoogleOAuth(context, prefs) }
+                                            .onFailure { authError = it.message ?: "Could not start Google sign-in." }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.AccountCircle, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (bn) "Google দিয়ে চালিয়ে যান" else "Continue with Google")
+                                }
                                 if (authError.isNotBlank()) Text(authError, color = Color(0xFFFFB4A8))
-                                Text(if (bn) "Google লগইন পরে যুক্ত হবে।" else "Google sign-in will be added after OAuth setup.", color = Muted, fontSize = 11.sp)
                             } else {
                                 Text((if (bn) "লগইন করা আছে: " else "Signed in as: ") + signedInEmail, color = Color(0xFF9ED0FF))
                                 Button(enabled = !loadOrders, onClick = { loadOrders = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আমার অর্ডার দেখুন" else "Load my orders") }
@@ -672,6 +729,36 @@ private suspend fun uploadProductMedia(context: Context, uri: Uri, token: String
         if (code !in 200..299) throw IllegalStateException("Media storage upload failed ($code): $response")
     } finally { connection.disconnect() }
     "${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/product-media/$objectPath"
+}
+
+private const val MAVO_OAUTH_REDIRECT = "com.mavo.marketplace://login-callback"
+
+private fun randomUrlSafeToken(byteCount: Int = 32): String {
+    val bytes = ByteArray(byteCount)
+    SecureRandom().nextBytes(bytes)
+    return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+}
+
+private fun launchGoogleOAuth(context: Context, prefs: android.content.SharedPreferences) {
+    val verifier = randomUrlSafeToken(32)
+    val challengeBytes = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+    val challenge = Base64.encodeToString(challengeBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    val state = randomUrlSafeToken(24)
+    prefs.edit().putString("oauth_code_verifier", verifier).putString("oauth_state", state).apply()
+    val authorizeUrl = Uri.parse("${BuildConfig.SUPABASE_URL.trimEnd('/')}/auth/v1/authorize")
+        .buildUpon()
+        .appendQueryParameter("provider", "google")
+        .appendQueryParameter("redirect_to", MAVO_OAUTH_REDIRECT)
+        .appendQueryParameter("code_challenge", challenge)
+        .appendQueryParameter("code_challenge_method", "s256")
+        .appendQueryParameter("state", state)
+        .build()
+    context.startActivity(Intent(Intent.ACTION_VIEW, authorizeUrl))
+}
+
+private suspend fun exchangeGoogleOAuthCode(code: String, verifier: String): JSONObject {
+    val body = JSONObject().put("auth_code", code).put("code_verifier", verifier)
+    return JSONObject(supabaseRequest("POST", "auth/v1/token?grant_type=pkce", body, null))
 }
 
 private suspend fun authenticateEmail(email: String, password: String, signup: Boolean): JSONObject {
