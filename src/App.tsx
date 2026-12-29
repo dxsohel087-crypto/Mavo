@@ -74,6 +74,7 @@ export default function App() {
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
   const [sellerFormError, setSellerFormError] = useState("");
   const [sellerPaymentOpen, setSellerPaymentOpen] = useState(false);
+  const [sellerReviewNoticeOpen, setSellerReviewNoticeOpen] = useState(false);
   const [sellerApplicationId, setSellerApplicationId] = useState("");
   const [sellerPaymentProvider, setSellerPaymentProvider] = useState<"bkash" | "nagad">("bkash");
   const [sellerTransactionId, setSellerTransactionId] = useState("");
@@ -277,7 +278,7 @@ export default function App() {
   setSellerPaymentSubmitting(false);
   if (error) { announce((bn ? "জমা হয়নি: " : "Not submitted: ") + error.message); return; }
   setSellerPaymentOpen(false); setSellerApplicationId(""); setSellerTransactionId("");
-  announce(bn ? "পেমেন্ট রেফারেন্স জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।" : "Payment reference submitted and awaiting verification.");
+  setSellerReviewNoticeOpen(true);
   };
 
   return (
@@ -326,6 +327,16 @@ export default function App() {
           <button type="submit" disabled={sellerPaymentSubmitting || !sellerPaymentNumbers[sellerPaymentProvider]?.trim()}>{sellerPaymentSubmitting ? "Submitting..." : (bn ? "Transaction ID জমা দিন" : "Submit transaction ID")}</button>
           <button type="button" onClick={() => setSellerPaymentOpen(false)}>{bn ? "পরে করব" : "Do this later"}</button>
         </form>
+      </div>}
+      {sellerReviewNoticeOpen && <div role="dialog" aria-modal="true" aria-labelledby="seller-review-title" style={{ position: "fixed", inset: 0, zIndex: 1150, background: "rgba(4, 12, 24, .76)", display: "grid", placeItems: "center", padding: 18 }}>
+        <section style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 26, boxShadow: "0 20px 70px rgba(0,0,0,.3)", display: "grid", gap: 14, textAlign: "center" }}>
+          <div style={{ width: 62, height: 62, borderRadius: "50%", margin: "0 auto", display: "grid", placeItems: "center", background: "#e8f7ee", color: "#16834a" }}><Check size={32} /></div>
+          <h2 id="seller-review-title" style={{ margin: 0, fontSize: 22 }}>{bn ? "আপনার আবেদন সম্পূর্ণ হয়েছে!" : "Your application is complete!"}</h2>
+          <p style={{ margin: 0, color: "#475467", lineHeight: 1.7 }}>{bn ? "আপনার বিক্রেতা হওয়ার আবেদন এবং পেমেন্ট রেফারেন্স সফলভাবে জমা হয়েছে। এখন MAVO অ্যাডমিন আপনার দেওয়া তথ্য ও পেমেন্ট যাচাই করছেন। অনুগ্রহ করে অপেক্ষা করুন।" : "Your seller application and payment reference have been submitted successfully. MAVO admins are now reviewing your information and payment. Please wait."}</p>
+          <div style={{ background: "#fff7e8", color: "#8a5b16", borderRadius: 12, padding: 13, fontSize: 13, lineHeight: 1.6, textAlign: "left" }}>{bn ? "মনে রাখবেন: যাচাই শেষ না হওয়া পর্যন্ত আপনার বিক্রেতা অ্যাকাউন্ট চালু হবে না। অনুমোদন হলে আপনি MAVO-তে বিক্রি শুরু করতে পারবেন।" : "Please note: your seller account will not be activated until the review is complete. You can start selling on MAVO after approval."}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#16834a", fontWeight: 700, fontSize: 13 }}><span style={{ width: 9, height: 9, borderRadius: "50%", background: "#16a34a" }} />{bn ? "অ্যাডমিনের যাচাইয়ের অপেক্ষায়" : "Awaiting admin review"}</div>
+          <button type="button" onClick={() => setSellerReviewNoticeOpen(false)} style={{ border: 0, borderRadius: 11, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{bn ? "ঠিক আছে" : "Got it"}</button>
+        </section>
       </div>}
       {profileOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "আপনার প্রোফাইল" : "Your profile"} onClick={() => setProfileOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
         <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 420px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 24, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 16, textAlign: "center", position: "relative" }}>
