@@ -1,517 +1,69 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Bell, Check, ChevronRight, Compass, Heart, Home, LogOut, MapPin, MessageCircle, Package, Plus, Search, Send, ShieldCheck, ShoppingBag, ShoppingCart, Store, Truck, UserRound, Upload, Trash2 } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import bangladeshLocations from "./data/bangladesh-locations.json";
 
-type LocationDistrict = { id: string; bn: string; en: string; upazilas: Array<{ bn: string; en: string }> };
-import {
-  ArrowRight, Bell, Check, ChevronDown, Heart, Menu, Search,
-  SlidersHorizontal, Store, UserRound, X, MessageCircle,
-  Home, Compass, Plus, MapPin, ShieldCheck
-} from "lucide-react";
-
-type Product = {
-  id: string | number;
-  name: string;
-  nameBn: string;
-  price: number;
-  category: string;
-  categoryBn: string;
-  seller: string;
-  location: string;
-  tone: string;
-  symbol: string;
-  badge?: string;
-};
-
-const products: Product[] = [
-  { id: 1, name: "Handcrafted jute tote", nameBn: "হাতে তৈরি পাটের ব্যাগ", price: 650, category: "Fashion", categoryBn: "ফ্যাশন", seller: "Rangpur Crafts", location: "Rangpur", tone: "sand", symbol: "👜", badge: "Local made" },
-  { id: 2, name: "Classic cotton panjabi", nameBn: "ক্লাসিক সুতি পাঞ্জাবি", price: 1250, category: "Fashion", categoryBn: "ফ্যাশন", seller: "Deshi Wear", location: "Dhaka", tone: "blue", symbol: "👔" },
-  { id: 3, name: "Terracotta flower vase", nameBn: "মাটির ফুলদানি", price: 480, category: "Home", categoryBn: "ঘর সাজানো", seller: "Mrittika Studio", location: "Dinajpur", tone: "clay", symbol: "🏺", badge: "Handmade" },
-  { id: 4, name: "Wireless earbuds", nameBn: "ওয়্যারলেস ইয়ারবাড", price: 1890, category: "Electronics", categoryBn: "ইলেকট্রনিক্স", seller: "Gadget Point", location: "Dhaka", tone: "mint", symbol: "🎧" },
-  { id: 5, name: "Nakshi kantha", nameBn: "নকশি কাঁথা", price: 2200, category: "Home", categoryBn: "ঘর সাজানো", seller: "Maa's Stitch", location: "Jessore", tone: "rose", symbol: "🧵", badge: "Popular" },
-  { id: 6, name: "Organic honey 500g", nameBn: "খাঁটি মধু ৫০০ গ্রাম", price: 550, category: "Food", categoryBn: "খাবার", seller: "Pure Village", location: "Sylhet", tone: "honey", symbol: "🍯" },
-  { id: 7, name: "Minimal wrist watch", nameBn: "মিনিমাল হাতঘড়ি", price: 1450, category: "Electronics", categoryBn: "ইলেকট্রনিক্স", seller: "Time House", location: "Chattogram", tone: "slate", symbol: "⌚" },
-  { id: 8, name: "Bamboo desk organizer", nameBn: "বাঁশের ডেস্ক অর্গানাইজার", price: 390, category: "Home", categoryBn: "ঘর সাজানো", seller: "Green Craft", location: "Rangpur", tone: "leaf", symbol: "🎍" },
+type Screen = "login"|"home"|"explore"|"product"|"categories"|"wishlist"|"cart"|"checkout"|"orders"|"seller"|"inbox"|"chat"|"profile"|"sellerProfile"|"sellerProducts";
+type Product = {id:string;name:string;description:string;price:number;stock:number;category:string;categoryBn:string;storeId:string;storeName:string;district:string;ownerId:string;image:string;verified?:boolean};
+const demo:Product[]=[
+{id:"demo-1",name:"Handcrafted jute tote",description:"বাংলাদেশি কারিগরের হাতে তৈরি পাটের ব্যাগ।",price:650,stock:12,category:"Fashion",categoryBn:"ফ্যাশন",storeId:"s1",storeName:"Rangpur Crafts",district:"Rangpur",ownerId:"",image:"https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800"},
+{id:"demo-2",name:"Classic cotton panjabi",description:"আরামদায়ক সুতি কাপড়ের পাঞ্জাবি।",price:1250,stock:8,category:"Fashion",categoryBn:"ফ্যাশন",storeId:"s2",storeName:"Deshi Wear",district:"Dhaka",ownerId:"",image:"https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800"},
+{id:"demo-3",name:"Terracotta flower vase",description:"ঘর সাজানোর জন্য মাটির ফুলদানি।",price:480,stock:20,category:"Home",categoryBn:"ঘর সাজানো",storeId:"s3",storeName:"Mrittika Studio",district:"Dinajpur",ownerId:"",image:"https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=800"},
+{id:"demo-4",name:"Wireless earbuds",description:"দৈনন্দিন ব্যবহারের ওয়্যারলেস ইয়ারবাড।",price:1890,stock:6,category:"Electronics",categoryBn:"ইলেকট্রনিক্স",storeId:"s4",storeName:"Gadget Point",district:"Dhaka",ownerId:"",image:"https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=800"},
+{id:"demo-5",name:"Nakshi kantha",description:"হাতে সেলাই করা নকশি কাঁথা।",price:2200,stock:5,category:"Home",categoryBn:"ঘর সাজানো",storeId:"s5",storeName:"Maa's Stitch",district:"Jessore",ownerId:"",image:"https://images.unsplash.com/photo-1600369671236-e74521d4b6ad?w=800"},
+{id:"demo-6",name:"Organic honey 500g",description:"গ্রামের মৌচাক থেকে সংগ্রহ করা মধু।",price:550,stock:18,category:"Food",categoryBn:"খাবার",storeId:"s6",storeName:"Pure Village",district:"Sylhet",ownerId:"",image:"https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=800"},
+{id:"demo-7",name:"Minimal wrist watch",description:"সিম্পল ডিজাইনের হাতঘড়ি।",price:1450,stock:9,category:"Electronics",categoryBn:"ইলেকট্রনিক্স",storeId:"s7",storeName:"Time House",district:"Chattogram",ownerId:"",image:"https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=800"},
+{id:"demo-8",name:"Bamboo desk organizer",description:"পরিবেশবান্ধব বাঁশের ডেস্ক অর্গানাইজার।",price:390,stock:14,category:"Home",categoryBn:"ঘর সাজানো",storeId:"s8",storeName:"Green Craft",district:"Rangpur",ownerId:"",image:"https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=800"}
 ];
-
-const categories = [
-  { en: "All", bn: "সব পণ্য", icon: "✦" },
-  { en: "Fashion", bn: "ফ্যাশন", icon: "✳" },
-  { en: "Electronics", bn: "ইলেকট্রনিক্স", icon: "⌁" },
-  { en: "Home", bn: "ঘর সাজানো", icon: "⌂" },
-  { en: "Food", bn: "খাবার", icon: "❋" },
-];
-
-const money = (amount: number) => new Intl.NumberFormat("en-BD").format(amount);
-
-export default function App() {
-  const [language, setLanguage] = useState<"bn" | "en">("bn");
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
-  const [saved, setSaved] = useState<Array<string | number>>([]);
-  const [activeTab, setActiveTab] = useState("Home");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [account, setAccount] = useState<{ id: string; email?: string; name?: string; avatar?: string } | null>(null);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const [conversations, setConversations] = useState<Array<{ id: string; buyer_id: string; seller_id: string; product_id: string | null; created_at: string }>>([]);
-  const [activeConversationId, setActiveConversationId] = useState("");
-  const [messages, setMessages] = useState<Array<{ id: string; sender_id: string; body: string; created_at: string }>>([]);
-  const [chatDraft, setChatDraft] = useState("");
-  const [inboxLoading, setInboxLoading] = useState(false);
-  const [messageSending, setMessageSending] = useState(false);
-  const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
-  const [sellerFormOpen, setSellerFormOpen] = useState(false);
-  const [sellerBusinessName, setSellerBusinessName] = useState("");
-  const [sellerPhone, setSellerPhone] = useState("");
-  const [sellerDistrict, setSellerDistrict] = useState("");
-  const [sellerOwnerName, setSellerOwnerName] = useState("");
-  const [sellerBusinessType, setSellerBusinessType] = useState("individual");
-  const [sellerCategories, setSellerCategories] = useState("");
-  const [sellerDescription, setSellerDescription] = useState("");
-  const [sellerAddress, setSellerAddress] = useState("");
-  const [sellerUpazila, setSellerUpazila] = useState("");
-  const [sellerTradeLicense, setSellerTradeLicense] = useState("not_required");
-  const [sellerOnlineUrl, setSellerOnlineUrl] = useState("");
-  const [sellerFulfillment, setSellerFulfillment] = useState("both");
-  const [sellerReturnPolicy, setSellerReturnPolicy] = useState("");
-  const [sellerExpectedOrders, setSellerExpectedOrders] = useState("1-10");
-  const [sellerAgreement, setSellerAgreement] = useState(false);
-  const [sellerSubmitting, setSellerSubmitting] = useState(false);
-  const [sellerFormError, setSellerFormError] = useState("");
-  const [sellerPaymentOpen, setSellerPaymentOpen] = useState(false);
-  const [sellerReviewNoticeOpen, setSellerReviewNoticeOpen] = useState(false);
-  const [sellerApplicationId, setSellerApplicationId] = useState("");
-  const [sellerPaymentProvider, setSellerPaymentProvider] = useState<"bkash" | "nagad">("bkash");
-  const [sellerTransactionId, setSellerTransactionId] = useState("");
-  const [sellerPaymentSubmitting, setSellerPaymentSubmitting] = useState(false);
-  // Public payment destination approved by the owner for display on MAVO.
-  const publicSellerPaymentNumber = "01796314397";
-  const sellerPaymentNumbers = { bkash: publicSellerPaymentNumber, nagad: publicSellerPaymentNumber };
-
-  const bn = language === "bn";
-  const locationDistricts = bangladeshLocations as LocationDistrict[];
-  const selectedLocationDistrict = locationDistricts.find((item) => item.bn === sellerDistrict);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAccount(session?.user ? { id: session.user.id, email: session.user.email, name: session.user.user_metadata?.full_name ?? session.user.user_metadata?.name, avatar: session.user.user_metadata?.avatar_url ?? session.user.user_metadata?.picture } : null);
-    });
-    void supabase.auth.getUser().then(({ data }) => {
-      if (active) setAccount(data.user ? { id: data.user.id, email: data.user.email, name: data.user.user_metadata?.full_name ?? data.user.user_metadata?.name, avatar: data.user.user_metadata?.avatar_url ?? data.user.user_metadata?.picture } : null);
-    });
-    void supabase
-      .from("products")
-      .select("id,name,description,selling_price_bdt,stores(name,district),categories(name_en,name_bn)")
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (!active || error || !data) return;
-        const tones = ["sand", "blue", "clay", "mint", "rose", "honey", "slate", "leaf"];
-        const rows = data as Array<any>;
-        setLiveProducts(rows.map((row, index) => ({
-          id: row.id,
-          name: row.name,
-          nameBn: row.name,
-          price: Number(row.selling_price_bdt),
-          category: row.categories?.name_en ?? "Other",
-          categoryBn: row.categories?.name_bn ?? "অন্যান্য",
-          seller: row.stores?.name ?? "MAVO seller",
-          location: row.stores?.district ?? "Bangladesh",
-          tone: tones[index % tones.length],
-          symbol: "📦",
-        })));
-      });
-  return () => { active = false; subscription.unsubscribe(); };
-  }, []);
-
-  useEffect(() => {
-    if (!supabase || !account) { setSaved([]); return; }
-    void supabase.from("wishlists").select("product_id").eq("user_id", account.id)
-      .then(({ data }) => { if (data) setSaved(data.map((row) => row.product_id)); });
-  }, [account]);
-
-  const catalog = liveProducts ?? products;
-  const filtered = useMemo(() => catalog.filter((product) => {
-    const text = (product.name + " " + product.nameBn + " " + product.seller).toLowerCase();
-    return (category === "All" || product.category === category) && text.includes(query.toLowerCase());
-  }), [catalog, category, query]);
-
-  const toggleSaved = async (id: string | number) => {
-    const alreadySaved = saved.includes(id);
-    setSaved((items) => alreadySaved ? items.filter((item) => item !== id) : [...items, id]);
-    if (supabase && account && typeof id === "string") {
-      if (alreadySaved) await supabase.from("wishlists").delete().eq("user_id", account.id).eq("product_id", id);
-      else await supabase.from("wishlists").insert({ user_id: account.id, product_id: id });
-    }
-  };
-
-  const signIn = async () => {
-    if (!supabase) { announce(bn ? "লগইন চালু করতে Supabase কনফিগারেশন প্রয়োজন।" : "Supabase configuration is required to enable sign-in."); return; }
-    if (account) {
-      await supabase.auth.signOut();
-      setAccount(null);
-      setProfileOpen(false);
-      return;
-    }
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-    if (error) announce(error.message);
-  };
-  const announce = (message: string) => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2600);
-  };
-
-  const loadConversations = async () => {
-    if (!supabase || !account) return;
-    setInboxLoading(true);
-    const { data, error } = await supabase
-      .from("conversations")
-      .select("id,buyer_id,seller_id,product_id,created_at")
-      .or(`buyer_id.eq.${account.id},seller_id.eq.${account.id}`)
-      .order("created_at", { ascending: false });
-    setInboxLoading(false);
-    if (error) { announce((bn ? "ইনবক্স লোড হয়নি: " : "Could not load inbox: ") + error.message); return; }
-    const rows = (data ?? []) as Array<{ id: string; buyer_id: string; seller_id: string; product_id: string | null; created_at: string }>;
-    setConversations(rows);
-    if (rows.length && !rows.some((row) => row.id === activeConversationId)) {
-      setActiveConversationId(rows[0].id);
-      await loadMessages(rows[0].id);
-    } else if (!rows.length) {
-      setActiveConversationId("");
-      setMessages([]);
-    }
-  };
-
-  const loadMessages = async (conversationId: string) => {
-    if (!supabase || !account) return;
-    const { data, error } = await supabase
-      .from("messages")
-      .select("id,sender_id,body,created_at")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true });
-    if (error) { announce((bn ? "মেসেজ লোড হয়নি: " : "Could not load messages: ") + error.message); return; }
-    setMessages((data ?? []) as Array<{ id: string; sender_id: string; body: string; created_at: string }>);
-  };
-
-  const startConversation = async (productId: string | number) => {
-    if (typeof productId !== "string") {
-      announce(bn ? "এটি নমুনা পণ্য। বাস্তব বিক্রেতাকে মেসেজ করতে প্রকাশিত পণ্য বেছে নিন।" : "This is a sample item. Choose a live product to message its seller.");
-      return;
-    }
-    if (!supabase) { announce(bn ? "MAVO সার্ভার সংযুক্ত নেই।" : "MAVO backend is not configured."); return; }
-    if (!account) { announce(bn ? "মেসেজ করতে আগে Google দিয়ে লগইন করুন।" : "Sign in with Google to message the seller."); void signIn(); return; }
-    const { data, error } = await supabase.rpc("start_product_conversation", { p_product_id: productId });
-    if (error) { announce((bn ? "কথোপকথন শুরু হয়নি: " : "Could not start conversation: ") + error.message); return; }
-    const conversationId = String(data);
-    setInboxOpen(true);
-    setActiveConversationId(conversationId);
-    await loadMessages(conversationId);
-    await loadConversations();
-  };
-
-  const sendChatMessage = async () => {
-    if (!supabase || !account || !activeConversationId || !chatDraft.trim() || messageSending) return;
-    setMessageSending(true);
-    const { error } = await supabase.from("messages").insert({
-      conversation_id: activeConversationId,
-      sender_id: account.id,
-      body: chatDraft.trim(),
-    });
-    setMessageSending(false);
-    if (error) { announce((bn ? "মেসেজ পাঠানো যায়নি: " : "Message could not be sent: ") + error.message); return; }
-    setChatDraft("");
-    await loadMessages(activeConversationId);
-  };
-  const startSellerApplication = () => {
-    if (!supabase) {
-      announce(bn ? "বিক্রেতা আবেদন চালু করতে আগে MAVO Backend সংযোগ প্রয়োজন।" : "Connect the MAVO backend before applying as a seller.");
-      return;
-    }
-    if (!account) {
-      announce(bn ? "আবেদন করতে আগে Google দিয়ে লগইন করুন।" : "Please sign in with Google before applying.");
-      void signIn();
-      return;
-    }
-    setSellerFormOpen(true);
-  };
-
-  const submitSellerApplication = async () => {
-    setSellerFormError("");
-    if (sellerSubmitting) return;
-    const requiredFields: Array<[string, string]> = [
-      [sellerOwnerName, bn ? "মালিকের নাম" : "Owner name"],
-      [sellerBusinessName, bn ? "দোকানের নাম" : "Store name"],
-      [sellerPhone, bn ? "মোবাইল নম্বর" : "Phone number"],
-      [sellerBusinessType, bn ? "ব্যবসার ধরন" : "Business type"],
-      [sellerCategories, bn ? "পণ্যের ক্যাটাগরি" : "Product category"],
-      [sellerDescription, bn ? "ব্যবসার বিবরণ" : "Business description"],
-      [sellerAddress, bn ? "দোকানের ঠিকানা" : "Store address"],
-      [sellerDistrict, bn ? "জেলা" : "District"],
-      [sellerUpazila, bn ? "উপজেলা" : "Upazila"],
-      [sellerTradeLicense, bn ? "ট্রেড লাইসেন্সের অবস্থা" : "Trade licence status"],
-      [sellerFulfillment, bn ? "ডেলিভারি পদ্ধতি" : "Delivery method"],
-      [sellerExpectedOrders, bn ? "মাসিক অর্ডার ক্ষমতা" : "Monthly order capacity"],
-      [sellerReturnPolicy, bn ? "রিটার্ন নীতি" : "Return policy"],
-    ];
-    const missingLabels = requiredFields.filter(([value]) => !String(value).trim()).map(([, label]) => label);
-    const validUpazila = selectedLocationDistrict?.upazilas.some((item) => item.bn === sellerUpazila) ?? false;
-    if (!validUpazila && !missingLabels.includes(bn ? "উপজেলা" : "Upazila")) missingLabels.push(bn ? "সঠিক উপজেলা" : "Valid upazila");
-    if (!sellerAgreement) missingLabels.push(bn ? "নীতিমালায় সম্মতি" : "Seller agreement");
-    if (missingLabels.length) {
-      setSellerFormError((bn ? "এই তথ্যগুলো ঠিক করুন: " : "Please complete or correct: ") + missingLabels.join(", "));
-      return;
-    }
-    if (!supabase) {
-      announce(bn ? "MAVO সার্ভারের সঙ্গে সংযোগ নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।" : "MAVO server is not connected. Refresh the page and try again.");
-      return;
-    }
-    if (!account) {
-      announce(bn ? "আপনার লগইন সেশন শেষ হয়েছে। আবার Google দিয়ে লগইন করুন।" : "Your sign-in session has expired. Please sign in with Google again.");
-      return;
-    }
-
-    setSellerSubmitting(true);
-    try {
-      const { data: application, error } = await supabase.from("seller_applications").insert({
-        user_id: account.id,
-        business_name: sellerBusinessName.trim(),
-        contact_phone: sellerPhone.trim(),
-        district: sellerDistrict.trim(),
-        owner_full_name: sellerOwnerName.trim(),
-        business_type: sellerBusinessType,
-        product_categories: sellerCategories.trim(),
-        business_description: sellerDescription.trim(),
-        business_address: sellerAddress.trim(),
-        upazila: sellerUpazila.trim(),
-        trade_license_status: sellerTradeLicense,
-        online_presence_url: sellerOnlineUrl.trim() || null,
-        fulfillment_method: sellerFulfillment,
-        return_policy: sellerReturnPolicy.trim(),
-        expected_monthly_orders: sellerExpectedOrders,
-        seller_agreement_accepted: sellerAgreement,
-      }).select("id").single();
-
-      if (error) {
-        const duplicate = error.code === "23505";
-        const message = duplicate
-          ? (bn ? "আপনার একটি আবেদন আগে থেকেই জমা আছে।" : "You already have an open seller application.")
-          : (bn ? "আবেদন জমা হয়নি: " + error.message : "Application was not submitted: " + error.message);
-        setSellerFormError(message);
-        return;
-      }
-      if (!application?.id) {
-        setSellerFormError(bn ? "আবেদন আইডি পাওয়া যায়নি। আবার চেষ্টা করুন।" : "Application ID was not returned. Please try again.");
-        return;
-      }
-
-      setSellerFormOpen(false);
-      setSellerApplicationId(application.id);
-      setSellerPaymentOpen(true);
-      setSellerBusinessName("");
-      setSellerPhone("");
-      setSellerDistrict("");
-      setSellerOwnerName("");
-      setSellerBusinessType("individual");
-      setSellerCategories("");
-      setSellerDescription("");
-      setSellerAddress("");
-      setSellerUpazila("");
-      setSellerTradeLicense("not_required");
-      setSellerOnlineUrl("");
-      setSellerFulfillment("both");
-      setSellerReturnPolicy("");
-      setSellerExpectedOrders("1-10");
-      setSellerAgreement(false);
-      announce(bn
-        ? "আবেদন জমা হয়েছে। এখন bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিন।"
-        : "Application submitted. Send ৳99 via bKash/Nagad and submit the transaction ID.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setSellerFormError((bn ? "সার্ভার সমস্যার কারণে আবেদন জমা হয়নি: " : "Application failed because of a server error: ") + message);
-    } finally {
-      setSellerSubmitting(false);
-    }
-  };
-
-
-  const submitSellerPaymentReference = async (event: FormEvent<HTMLFormElement>) => {
-  event.preventDefault();
-  if (!supabase || !sellerApplicationId || sellerPaymentSubmitting) return;
-  if (!sellerPaymentNumbers[sellerPaymentProvider]?.trim()) { announce(bn ? "MAVO-এর অফিসিয়াল পেমেন্ট নম্বর সেট করা হয়নি।" : "MAVO payment number is not configured."); return; }
-  setSellerPaymentSubmitting(true);
-  const { error } = await supabase.rpc("submit_seller_verification_reference", { p_application_id: sellerApplicationId, p_provider: sellerPaymentProvider, p_transaction_id: sellerTransactionId.trim() });
-  setSellerPaymentSubmitting(false);
-  if (error) { announce((bn ? "জমা হয়নি: " : "Not submitted: ") + error.message); return; }
-  setSellerPaymentOpen(false); setSellerApplicationId(""); setSellerTransactionId("");
-  setSellerReviewNoticeOpen(true);
-  };
-
-  return (
-    <div className="app-shell">
-      <div className="top-strip"><span><ShieldCheck size={13} /> {bn ? "বাংলাদেশের জন্য তৈরি একটি মার্কেটপ্লেস" : "A marketplace made for Bangladesh"}</span><span>বাংলাদেশ · BDT ৳</span></div>
-      <header className="header">
-        <a className="brand" href="#" onClick={() => setActiveTab("Home")} aria-label="MAVO home"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a>
-        <div className="desktop-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "আপনি কী খুঁজছেন?" : "What are you looking for?"} /><button onClick={() => setCategory("All")}>{bn ? "খুঁজুন" : "Search"}</button></div>
-        <div className="header-actions">
-          <button className="language-btn" onClick={() => setLanguage(bn ? "en" : "bn")}>{bn ? "EN" : "বাংলা"} <ChevronDown size={14} /></button>
-          <button className="icon-btn desktop-only" aria-label="Notifications" onClick={() => announce(bn ? "নোটিফিকেশন শিগগিরই আসছে" : "Notifications are coming soon")}><Bell size={19} /></button>
-          <button className="login-btn" onClick={signIn}><UserRound size={17} /> {account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button>
-          <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
-        </div>
-      </header>
-
-      {menuOpen && <div className="mobile-menu-panel"><button onClick={signIn}>{account ? (bn ? "লগআউট" : "Sign out") : (bn ? "Google লগইন" : "Google sign in")}</button><button onClick={startSellerApplication}>{bn ? "বিক্রেতা হন" : "Become a seller"}</button></div>}
-
-      <main>
-        <section className="hero">
-          <div className="hero-copy"><div className="eyebrow"><span className="live-dot" /> {bn ? "বাংলাদেশি পণ্য, বাংলাদেশি বিক্রেতা" : "Bangladeshi products, local sellers"}</div><h1>{bn ? <>দেশের পণ্য,<br /><em>দেশের মানুষের</em> জন্য।</> : <>Local finds.<br /><em>Made for you.</em></>}</h1><p>{bn ? "বাংলাদেশের বিশ্বস্ত বিক্রেতাদের কাছ থেকে পছন্দের পণ্য খুঁজে নিন। এক জায়গায়, সহজে।" : "Discover products from independent sellers across Bangladesh. All in one place."}</p><div className="hero-actions"><button className="primary-btn" onClick={() => document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" })}>{bn ? "পণ্য দেখুন" : "Explore products"} <ArrowRight size={17} /></button><button className="text-btn" onClick={startSellerApplication}>{bn ? "বিক্রেতা হিসেবে যোগ দিন" : "Start selling"} <ArrowRight size={15} /></button></div><div className="hero-trust"><span><Check size={14} /> {bn ? "স্থানীয় বিক্রেতা" : "Local sellers"}</span><span><Check size={14} /> {bn ? "বাংলাদেশি টাকা" : "BDT pricing"}</span><span><Check size={14} /> {bn ? "সহজ কেনাকাটা" : "Easy shopping"}</span></div></div>
-          <div className="hero-art"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-card card-back"><span>✳</span><small>LOCAL FINDS</small></div><div className="hero-card card-front"><div className="hero-card-icon">🛍️</div><strong>MAVO</strong><small>MADE FOR BANGLADESH</small></div><div className="floating-tag tag-top"><span>✦</span> {bn ? "দেশি পছন্দ" : "Deshi picks"}</div><div className="floating-tag tag-bottom"><MapPin size={14} /> {bn ? "সারা বাংলাদেশ" : "Across Bangladesh"}</div></div>
-        </section>
-
-        <section className="benefit-row"><div><span className="benefit-icon"><Store size={19} /></span><span><b>{bn ? "স্থানীয় স্টোর" : "Local stores"}</b><small>{bn ? "দেশের বিক্রেতাদের খুঁজুন" : "Discover sellers near you"}</small></span></div><div><span className="benefit-icon"><ShieldCheck size={19} /></span><span><b>{bn ? "বিশ্বস্ত কেনাকাটা" : "Shop with confidence"}</b><small>{bn ? "বিক্রেতা আবেদন যাচাই করা হয়" : "Seller applications are reviewed"}</small></span></div><div><span className="benefit-icon"><MessageCircle size={19} /></span><span><b>{bn ? "সরাসরি যোগাযোগ" : "Direct connection"}</b><small>{bn ? "বিক্রেতার সঙ্গে কথা বলুন" : "Talk to sellers directly"}</small></span></div></section>
-
-        <section className="discover-section" id="discover">
-          <div className="section-heading"><div><div className="eyebrow muted">{bn ? "আপনার জন্য বাছাই করা" : "CURATED FOR YOU"}</div><h2>{bn ? "পণ্য আবিষ্কার করুন" : "Discover products"}</h2><p>{bn ? "বাংলাদেশের বিভিন্ন বিক্রেতার পছন্দের পণ্য" : "Find something special from local sellers."}</p></div><button className="filter-btn" onClick={() => { setCategory("All"); setQuery(""); }}><SlidersHorizontal size={16} /> {bn ? "ফিল্টার রিসেট" : "Reset filters"}</button></div>
-          <div className="mobile-search"><Search size={18} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={bn ? "পণ্য খুঁজুন..." : "Search products..."} /></div>
-          <div className="category-list">{categories.map((item) => <button key={item.en} className={category === item.en ? "category-chip selected" : "category-chip"} onClick={() => setCategory(item.en)}><span>{item.icon}</span>{bn ? item.bn : item.en}</button>)}</div>
-          <div className="product-grid">{filtered.map((product, index) => <article className="product-card" key={product.id}><div className={"product-art " + product.tone}><span className="product-symbol">{product.symbol}</span>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={saved.includes(product.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(product.id)} aria-label="Save product"><Heart size={17} fill={saved.includes(product.id) ? "currentColor" : "none"} /></button><span className="art-number">0{index + 1}</span></div><div className="product-info"><span className="product-category">{bn ? product.categoryBn : product.category}</span><h3>{bn ? product.nameBn : product.name}</h3><div className="product-price">৳{money(product.price)}</div><div className="seller-line"><span className="seller-avatar">{product.seller.charAt(0)}</span><span>{product.seller}</span><span className="seller-location"><MapPin size={11} />{product.location}</span></div><button type="button" className="text-btn" style={{ color: "#1677ff", marginTop: 10 }} onClick={() => { void startConversation(product.id); }}><MessageCircle size={14} />{bn ? "বিক্রেতাকে মেসেজ" : "Message seller"}</button></div></article>)}</div>
-          {filtered.length === 0 && <div className="empty-state"><Search size={28} /><b>{bn ? (liveProducts?.length === 0 && !query && category === "All" ? "এখনো কোনো পণ্য প্রকাশিত হয়নি" : "কোনো পণ্য পাওয়া যায়নি") : (liveProducts?.length === 0 && !query && category === "All" ? "No products have been published yet" : "No products found")}</b><span>{bn ? (liveProducts?.length === 0 && !query && category === "All" ? "MAVO-তে প্রথম পণ্য প্রকাশ করতে বিক্রেতা হিসেবে যোগ দিন।" : "অন্য শব্দ দিয়ে খুঁজে দেখুন।") : (liveProducts?.length === 0 && !query && category === "All" ? "Join as a seller to publish the first product on MAVO." : "Try another search term.")}</span></div>}
-          <div className="demo-note">{!supabase ? (bn ? "ডেমো পণ্য দেখানো হচ্ছে। Supabase যুক্ত হলে বাস্তব পণ্য দেখাবে।" : "Showing demo products. Configure Supabase to load live listings.") : liveProducts === null ? (bn ? "সার্ভার থেকে পণ্য লোড হচ্ছে..." : "Loading products from MAVO server...") : (bn ? "MAVO সার্ভার থেকে প্রকাশিত পণ্য দেখানো হচ্ছে।" : "Showing published products from the MAVO backend.")}</div>
-        </section>
-
-        <section className="seller-cta"><div><span className="eyebrow">SELL ON MAVO</span><h2>{bn ? "আপনার পণ্য, আপনার স্টোর।" : "Your products. Your store."}</h2><p>{bn ? "MAVO-তে নিজের স্টোর তৈরি করে সারা বাংলাদেশের ক্রেতাদের কাছে পৌঁছান।" : "Open your store on MAVO and reach customers across Bangladesh."}</p></div><button className="primary-btn" onClick={startSellerApplication}>{bn ? "বিক্রি শুরু করুন" : "Start selling"} <ArrowRight size={17} /></button></section>
-      </main>
-
-      {sellerPaymentOpen && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1050, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <form onSubmit={submitSellerPaymentReference} style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, display: "grid", gap: 12 }}>
-          <h2>{bn ? "বিক্রেতা যাচাইকরণ — ৳৯৯" : "Seller verification — ৳99"}</h2>
-          <p>{bn ? <>আবেদন সংরক্ষিত হয়েছে। নির্বাচিত মাধ্যমে নিচের নম্বরে ৳৯৯ পাঠান। নম্বরটি MAVO-এর প্রকাশ্য পেমেন্ট নম্বর।</> : <>Application saved. Send ৳99 to the number shown below using the selected payment method. This is MAVO’s public payment number.</>}</p>
-          <label>{bn ? "পেমেন্ট মাধ্যম" : "Payment method"} <select value={sellerPaymentProvider} onChange={e => setSellerPaymentProvider(e.target.value as "bkash" | "nagad")}><option value="bkash">bKash</option><option value="nagad">Nagad</option></select><div style={{ marginTop: 8, padding: 12, borderRadius: 10, background: "#f1f6ff", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><strong style={{ fontSize: 18, letterSpacing: 1 }}>{sellerPaymentNumbers[sellerPaymentProvider as "bkash" | "nagad"]}</strong><button type="button" onClick={() => { void navigator.clipboard?.writeText(sellerPaymentNumbers[sellerPaymentProvider as "bkash" | "nagad"]); announce(bn ? "পেমেন্ট নম্বর কপি হয়েছে।" : "Payment number copied."); }}>{bn ? "কপি" : "Copy"}</button></div></label>
-          <label>Transaction ID <input required minLength={6} maxLength={80} value={sellerTransactionId} onChange={e => setSellerTransactionId(e.target.value)} /></label>
-          <p>{bn ? "টাকা পাঠানোর পর Transaction ID লিখে জমা দিন। অ্যাডমিন পেমেন্ট যাচাই করবেন।" : "After sending the payment, enter the transaction ID. An admin will verify it."}</p>
-          <button type="submit" disabled={sellerPaymentSubmitting || !sellerPaymentNumbers[sellerPaymentProvider]?.trim()}>{sellerPaymentSubmitting ? "Submitting..." : (bn ? "Transaction ID জমা দিন" : "Submit transaction ID")}</button>
-          <button type="button" onClick={() => setSellerPaymentOpen(false)}>{bn ? "পরে করব" : "Do this later"}</button>
-        </form>
-      </div>}
-      {sellerReviewNoticeOpen && <div role="dialog" aria-modal="true" aria-labelledby="seller-review-title" style={{ position: "fixed", inset: 0, zIndex: 1150, background: "rgba(4, 12, 24, .76)", display: "grid", placeItems: "center", padding: 18 }}>
-        <section style={{ width: "min(100%, 440px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 26, boxShadow: "0 20px 70px rgba(0,0,0,.3)", display: "grid", gap: 14, textAlign: "center" }}>
-          <div style={{ width: 62, height: 62, borderRadius: "50%", margin: "0 auto", display: "grid", placeItems: "center", background: "#e8f7ee", color: "#16834a" }}><Check size={32} /></div>
-          <h2 id="seller-review-title" style={{ margin: 0, fontSize: 22 }}>{bn ? "আপনার আবেদন সম্পূর্ণ হয়েছে!" : "Your application is complete!"}</h2>
-          <p style={{ margin: 0, color: "#475467", lineHeight: 1.7 }}>{bn ? "আপনার বিক্রেতা হওয়ার আবেদন এবং পেমেন্ট রেফারেন্স সফলভাবে জমা হয়েছে। এখন MAVO অ্যাডমিন আপনার দেওয়া তথ্য ও পেমেন্ট যাচাই করছেন। অনুগ্রহ করে অপেক্ষা করুন।" : "Your seller application and payment reference have been submitted successfully. MAVO admins are now reviewing your information and payment. Please wait."}</p>
-          <div style={{ background: "#fff7e8", color: "#8a5b16", borderRadius: 12, padding: 13, fontSize: 13, lineHeight: 1.6, textAlign: "left" }}>{bn ? "মনে রাখবেন: যাচাই শেষ না হওয়া পর্যন্ত আপনার বিক্রেতা অ্যাকাউন্ট চালু হবে না। অনুমোদন হলে আপনি MAVO-তে বিক্রি শুরু করতে পারবেন।" : "Please note: your seller account will not be activated until the review is complete. You can start selling on MAVO after approval."}</div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#16834a", fontWeight: 700, fontSize: 13 }}><span style={{ width: 9, height: 9, borderRadius: "50%", background: "#16a34a" }} />{bn ? "অ্যাডমিনের যাচাইয়ের অপেক্ষায়" : "Awaiting admin review"}</div>
-          <button type="button" onClick={() => setSellerReviewNoticeOpen(false)} style={{ border: 0, borderRadius: 11, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{bn ? "ঠিক আছে" : "Got it"}</button>
-        </section>
-      </div>}
-      {inboxOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "ইনবক্স" : "Inbox"} onClick={() => setInboxOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1120, background: "rgba(4, 12, 24, .76)", display: "grid", placeItems: "center", padding: 12 }}>
-        <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 900px)", height: "min(82vh, 720px)", background: "#fff", color: "#172033", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 20px 70px rgba(0,0,0,.3)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <div><h2 style={{ margin: 0 }}>{bn ? "MAVO ইনবক্স" : "MAVO Inbox"}</h2><p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12 }}>{bn ? "ক্রেতা ও বিক্রেতার কথোপকথন" : "Buyer and seller conversations"}</p></div>
-            <div style={{ display: "flex", gap: 8 }}><button type="button" onClick={() => { void loadConversations(); if (activeConversationId) void loadMessages(activeConversationId); }} style={{ border: "1px solid #dbe3ee", borderRadius: 9, padding: "8px 10px", background: "#fff" }}>{bn ? "রিফ্রেশ" : "Refresh"}</button><button type="button" onClick={() => setInboxOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 25, color: "#64748b" }}>×</button></div>
-          </div>
-          {!account ? <p style={{ color: "#64748b" }}>{bn ? "ইনবক্স দেখতে Google দিয়ে লগইন করুন।" : "Sign in with Google to view your inbox."}</p> : <div style={{ display: "grid", gridTemplateColumns: "minmax(125px, 0.8fr) minmax(0, 1.7fr)", gap: 12, minHeight: 0, flex: 1 }}>
-            <div style={{ overflowY: "auto", border: "1px solid #e7edf5", borderRadius: 12, padding: 6 }}>
-              {inboxLoading && <p style={{ padding: 8, color: "#64748b", fontSize: 12 }}>{bn ? "লোড হচ্ছে..." : "Loading..."}</p>}
-              {!inboxLoading && conversations.length === 0 && <p style={{ padding: 8, color: "#64748b", fontSize: 12 }}>{bn ? "এখনো কোনো কথোপকথন নেই। কোনো পণ্যের পাশে মেসেজ বাটনে চাপ দিন।" : "No conversations yet. Use Message seller on a live product."}</p>}
-              {conversations.map(row => <button key={row.id} type="button" onClick={() => { setActiveConversationId(row.id); void loadMessages(row.id); }} style={{ display: "block", width: "100%", textAlign: "left", border: 0, borderRadius: 9, padding: 10, marginBottom: 4, background: activeConversationId === row.id ? "#eaf3ff" : "#fff", color: "#172033", overflowWrap: "anywhere" }}>
-                <strong style={{ display: "block", fontSize: 12 }}>{row.buyer_id === account.id ? (bn ? "বিক্রেতার সঙ্গে" : "With seller") : (bn ? "ক্রেতার সঙ্গে" : "With buyer")}</strong>
-                <small style={{ color: "#64748b" }}>{row.product_id ? row.product_id.slice(0, 8) : (bn ? "সাধারণ কথোপকথন" : "General conversation")}</small>
-              </button>)}
-            </div>
-            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid #e7edf5", borderRadius: 12, padding: 10 }}>
-              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, padding: 4 }}>
-                {!activeConversationId && <p style={{ color: "#64748b", fontSize: 12 }}>{bn ? "একটি কথোপকথন নির্বাচন করুন।" : "Select a conversation."}</p>}
-                {messages.map(message => <div key={message.id} style={{ alignSelf: message.sender_id === account.id ? "flex-end" : "flex-start", maxWidth: "88%", background: message.sender_id === account.id ? "#eaf3ff" : "#f1f4f8", borderRadius: 12, padding: "9px 11px", overflowWrap: "anywhere" }}>
-                  <p style={{ margin: 0, fontSize: 13, whiteSpace: "pre-wrap" }}>{message.body}</p><small style={{ color: "#64748b", fontSize: 9 }}>{new Date(message.created_at).toLocaleString(bn ? "bn-BD" : "en-BD")}</small>
-                </div>)}
-              </div>
-              <div style={{ display: "flex", gap: 7, marginTop: 9 }}>
-                <input value={chatDraft} onChange={e => setChatDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendChatMessage(); } }} placeholder={bn ? "মেসেজ লিখুন..." : "Write a message..."} disabled={!activeConversationId || messageSending} style={{ flex: 1, minWidth: 0, border: "1px solid #dbe3ee", borderRadius: 9, padding: 10 }} />
-                <button type="button" onClick={() => { void sendChatMessage(); }} disabled={!activeConversationId || !chatDraft.trim() || messageSending} style={{ border: 0, borderRadius: 9, padding: "0 14px", background: "#1677ff", color: "#fff", opacity: !activeConversationId || !chatDraft.trim() || messageSending ? .5 : 1 }}>{bn ? "পাঠান" : "Send"}</button>
-              </div>
-            </div>
-          </div>}
-        </section>
-      </div>}
-      {profileOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "আপনার প্রোফাইল" : "Your profile"} onClick={() => setProfileOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <section onClick={event => event.stopPropagation()} style={{ width: "min(100%, 420px)", background: "#fff", color: "#172033", borderRadius: 20, padding: 24, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 16, textAlign: "center", position: "relative" }}>
-          <button type="button" onClick={() => setProfileOpen(false)} aria-label="Close" style={{ position: "absolute", right: 14, top: 12, border: 0, background: "transparent", color: "#64748b", fontSize: 26, cursor: "pointer" }}>×</button>
-          <div style={{ display: "grid", justifyItems: "center", gap: 10, paddingTop: 8 }}>
-            {account?.avatar ? <img src={account.avatar} alt="" referrerPolicy="no-referrer" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", border: "3px solid #e5efff" }} /> : <div style={{ width: 76, height: 76, borderRadius: "50%", display: "grid", placeItems: "center", background: "#e8f1ff", color: "#1677ff" }}><UserRound size={34} /></div>}
-            <div><h2 style={{ margin: 0, fontSize: 22 }}>{bn ? "আমার প্রোফাইল" : "My profile"}</h2><p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 13 }}>{bn ? "আপনার MAVO অ্যাকাউন্টের তথ্য" : "Your MAVO account details"}</p></div>
-          </div>
-          {account ? <div style={{ display: "grid", gap: 10, textAlign: "left", background: "#f5f8fc", borderRadius: 12, padding: 14 }}>
-            <div><small style={{ color: "#64748b" }}>{bn ? "নাম" : "Name"}</small><div style={{ fontWeight: 650, overflowWrap: "anywhere" }}>{account.name || (bn ? "নাম দেওয়া নেই" : "Name not provided")}</div></div>
-            <div><small style={{ color: "#64748b" }}>Gmail</small><div style={{ fontWeight: 650, overflowWrap: "anywhere" }}>{account.email || (bn ? "ইমেইল পাওয়া যায়নি" : "Email unavailable")}</div></div>
-            <div><small style={{ color: "#64748b" }}>{bn ? "অ্যাকাউন্ট" : "Account"}</small><div style={{ fontWeight: 650 }}>{bn ? "Google দিয়ে সংযুক্ত" : "Connected with Google"}</div></div>
-          </div> : <p style={{ margin: 0, color: "#64748b" }}>{bn ? "আপনার অ্যাকাউন্ট দেখতে Google দিয়ে লগইন করুন।" : "Sign in with Google to view your account."}</p>}
-          {account ? <button onClick={signIn} style={{ border: 0, borderRadius: 11, padding: 13, background: "#e8f1ff", color: "#145fc4", fontWeight: 700, cursor: "pointer" }}>{bn ? "লগআউট করুন" : "Sign out"}</button> : <button onClick={() => { setProfileOpen(false); void signIn(); }} style={{ border: 0, borderRadius: 11, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: "pointer" }}>{bn ? "Google দিয়ে লগইন" : "Sign in with Google"}</button>}
-        </section>
-      </div>}
-
-      {sellerFormOpen && <div role="dialog" aria-modal="true" aria-label={bn ? "বিক্রেতা আবেদন" : "Seller application"} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 12, 24, .72)", display: "grid", placeItems: "center", padding: 18 }}>
-        <form noValidate onSubmit={(event) => { event.preventDefault(); void submitSellerApplication(); }} style={{ width: "min(100%, 520px)", maxHeight: "88vh", overflowY: "auto", background: "#fff", color: "#172033", borderRadius: 18, padding: 22, boxShadow: "0 20px 70px rgba(0,0,0,.28)", display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h2 style={{ margin: 0, fontSize: 21 }}>{bn ? "MAVO বিক্রেতা আবেদন" : "MAVO seller application"}</h2>
-            <button type="button" onClick={() => setSellerFormOpen(false)} aria-label="Close" style={{ border: 0, background: "transparent", fontSize: 24, cursor: "pointer" }}>×</button>
-          </div>
-          <p style={{ margin: 0, color: "#586174", fontSize: 13 }}>{bn ? "যাচাইয়ের জন্য দোকান, মালিক, পণ্য ও ডেলিভারি সম্পর্কে বিস্তারিত দিন।" : "Provide owner, business, product and delivery details for review."}</p>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মালিক/দায়িত্বশীল ব্যক্তির পূর্ণ নাম" : "Owner full name"}
-            <input required maxLength={100} value={sellerOwnerName} onChange={e => setSellerOwnerName(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "দোকানের নাম" : "Store name"}
-            <input required maxLength={80} value={sellerBusinessName} onChange={e => setSellerBusinessName(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মোবাইল নম্বর" : "Phone number"}
-            <input required type="tel" maxLength={20} value={sellerPhone} onChange={e => setSellerPhone(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসার ধরন" : "Business type"}
-            <select required value={sellerBusinessType} onChange={e => setSellerBusinessType(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "ব্যবসার ধরন নির্বাচন করুন" : "Select business type"}</option><option value="individual">{bn ? "ব্যক্তিগত বিক্রেতা" : "Individual seller"}</option><option value="registered">{bn ? "নিবন্ধিত ব্যবসা" : "Registered business"}</option><option value="online">{bn ? "অনলাইন দোকান" : "Online store"}</option><option value="local">{bn ? "স্থানীয় দোকান/কারখানা" : "Local shop / maker"}</option></select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "কোন ধরনের পণ্য বিক্রি করবেন?" : "Product categories"}
-            <select required value={sellerCategories} onChange={e => setSellerCategories(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "ক্যাটাগরি নির্বাচন করুন" : "Select a category"}</option>{[["পোশাক ও ফ্যাশন","Clothing & fashion"],["ইলেকট্রনিক্স","Electronics"],["মোবাইল ও অ্যাক্সেসরিজ","Mobile & accessories"],["খাবার ও কৃষিপণ্য","Food & agriculture"],["হস্তশিল্প","Handicrafts"],["ঘর ও আসবাব","Home & furniture"],["সৌন্দর্য ও ব্যক্তিগত যত্ন","Beauty & personal care"],["স্বাস্থ্যসামগ্রী","Health products"],["বই ও স্টেশনারি","Books & stationery"],["শিশু ও খেলনা","Baby & toys"],["গয়না ও অ্যাক্সেসরিজ","Jewellery & accessories"],["অন্যান্য","Other"]].map(([bnLabel,enLabel]) => <option key={bnLabel} value={bnLabel}>{bn ? bnLabel : enLabel}</option>)}</select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ব্যবসা/পণ্যের বিবরণ" : "Business / product description"}
-            <textarea required maxLength={1000} rows={3} value={sellerDescription} onChange={e => setSellerDescription(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "দোকানের ঠিকানা" : "Store address"}
-            <input required maxLength={250} value={sellerAddress} onChange={e => setSellerAddress(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "উপজেলা/থানা" : "Upazila / Thana"}
-            <select required value={sellerUpazila} onChange={e => setSellerUpazila(e.target.value)} disabled={!sellerDistrict} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9, background: sellerDistrict ? "#fff" : "#f1f3f6" }}><option value="">{bn ? "আগে জেলা নির্বাচন করুন" : "Select district first"}</option>{(selectedLocationDistrict?.upazilas ?? []).map(item => <option key={item.bn} value={item.bn}>{bn ? item.bn : item.en}</option>)}</select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "জেলা" : "District"}
-            <select required value={sellerDistrict} onChange={e => { setSellerDistrict(e.target.value); setSellerUpazila(""); }} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="">{bn ? "জেলা নির্বাচন করুন" : "Select district"}</option>{locationDistricts.map(item => <option key={item.id} value={item.bn}>{bn ? item.bn : item.en}</option>)}</select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ট্রেড লাইসেন্সের অবস্থা" : "Trade licence status"}
-            <select required value={sellerTradeLicense} onChange={e => setSellerTradeLicense(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="not_required">{bn ? "প্রযোজ্য নয়" : "Not applicable"}</option><option value="yes">{bn ? "আছে" : "Available"}</option><option value="applied">{bn ? "আবেদন করেছি" : "Applied"}</option><option value="no">{bn ? "নেই" : "Not available"}</option></select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "ফেসবুক পেজ/ওয়েবসাইট লিংক (ঐচ্ছিক)" : "Facebook / website link (optional)"}
-            <input type="url" maxLength={300} value={sellerOnlineUrl} onChange={e => setSellerOnlineUrl(e.target.value)} placeholder="https://" style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "অর্ডার কীভাবে পাঠাবেন?" : "Order fulfillment"}
-            <select required value={sellerFulfillment} onChange={e => setSellerFulfillment(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="self">{bn ? "নিজে" : "Self delivery"}</option><option value="courier">{bn ? "কুরিয়ার" : "Courier"}</option><option value="both">{bn ? "দুটিই" : "Both"}</option></select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "মাসে আনুমানিক অর্ডার সামলানোর ক্ষমতা" : "Monthly order capacity"}
-            <select required value={sellerExpectedOrders} onChange={e => setSellerExpectedOrders(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }}><option value="1-10">1–10</option><option value="11-50">11–50</option><option value="51-100">51–100</option><option value="100+">100+</option></select>
-          </label>
-          <label style={{ display: "grid", gap: 5, fontSize: 13 }}>{bn ? "রিটার্ন/সমস্যা হলে কীভাবে সমাধান করবেন?" : "Return / issue handling"}
-            <textarea required maxLength={1000} rows={3} value={sellerReturnPolicy} onChange={e => setSellerReturnPolicy(e.target.value)} style={{ padding: 12, border: "1px solid #cbd3df", borderRadius: 9 }} />
-          </label>
-          <label style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13 }}><input required type="checkbox" checked={sellerAgreement} onChange={e => setSellerAgreement(e.target.checked)} />{bn ? "আমি সঠিক তথ্য দিয়েছি এবং MAVO-এর বিক্রেতা নীতিমালা মেনে চলব।" : "I confirm these details are accurate and agree to follow MAVO seller rules."}</label>
-          <p style={{ margin: 0, color: "#8a5b16", fontSize: 12 }}>{bn ? "আবেদন জমা হলে পরের ধাপে bKash/Nagad-এ ৳৯৯ পাঠিয়ে Transaction ID জমা দিতে হবে। অ্যাডমিন পেমেন্ট যাচাই করবেন।" : "After submitting, you will be asked to pay ৳99 via bKash/Nagad and submit the transaction ID. An admin will verify the payment."}</p>
-          {sellerFormError && <p role="alert" style={{ margin: 0, padding: 11, borderRadius: 9, background: "#fff1f0", color: "#b42318", fontSize: 13, fontWeight: 600 }}>{sellerFormError}</p>}
-          <button type="button" disabled={sellerSubmitting} onClick={() => { void submitSellerApplication(); }} style={{ border: 0, borderRadius: 10, padding: 13, background: "#1677ff", color: "#fff", fontWeight: 700, cursor: sellerSubmitting ? "wait" : "pointer", opacity: sellerSubmitting ? .7 : 1 }}>{sellerSubmitting ? (bn ? "জমা হচ্ছে..." : "Submitting...") : (bn ? "আবেদন জমা দিন" : "Submit application")}</button>
-        </form>
-      </div>}
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH.</small></span></a><span>© 2026 MAVO. {bn ? "বাংলাদেশের জন্য তৈরি।" : "Made for Bangladesh."}</span><span>{bn ? "প্রাথমিক সংস্করণ · ০.১.০" : "Foundation release · 0.1.0"}</span></footer>
-
-      <nav className="bottom-nav"><button className={activeTab === "Home" ? "active" : ""} onClick={() => { setActiveTab("Home"); window.scrollTo({ top: 0, behavior: "smooth" }); }}><Home size={19} /><span>{bn ? "হোম" : "Home"}</span></button><button className={activeTab === "Explore" ? "active" : ""} onClick={() => { setActiveTab("Explore"); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}><Compass size={19} /><span>{bn ? "এক্সপ্লোর" : "Explore"}</span></button><button className="sell-nav" onClick={startSellerApplication}><span><Plus size={21} /></span><small>{bn ? "বিক্রি" : "Sell"}</small></button><button onClick={() => { if (!account) { void signIn(); return; } setInboxOpen(true); void loadConversations(); }}><MessageCircle size={19} /><span>{bn ? "ইনবক্স" : "Inbox"}</span></button><button className={profileOpen ? "active" : ""} onClick={() => { setProfileOpen(true); setActiveTab("Profile"); }}><UserRound size={19} /><span>{bn ? "প্রোফাইল" : "Profile"}</span></button></nav>
-      {notice && <div className="toast" role="status">{notice}</div>}
-    </div>
-  );
+const cats=[["All","সব পণ্য","✦"],["Fashion","ফ্যাশন","✳"],["Electronics","ইলেকট্রনিক্স","⌁"],["Home","ঘর সাজানো","⌂"],["Food","খাবার","❋"],["Beauty","রূপচর্চা","✿"]];
+const money=(n:number)=>new Intl.NumberFormat("en-BD").format(n);
+type CartLine={product:Product;quantity:number};
+export default function App(){
+ const [screen,setScreen]=useState<Screen>("login"),[account,setAccount]=useState<any>(null),[authLoading,setAuthLoading]=useState(true),[language,setLanguage]=useState<"bn"|"en">("bn");
+ const [products,setProducts]=useState<Product[]>(demo),[selectedProduct,setSelectedProduct]=useState<Product|null>(null),[selectedStore,setSelectedStore]=useState<any>(null),[search,setSearch]=useState(""),[category,setCategory]=useState("All");
+ const [wishlist,setWishlist]=useState<string[]>([]),[cart,setCart]=useState<CartLine[]>([]),[orders,setOrders]=useState<any[]>([]),[store,setStore]=useState<any>(null),[isSeller,setIsSeller]=useState(false);
+ const [conversations,setConversations]=useState<any[]>([]),[activeConversation,setActiveConversation]=useState<any>(null),[messages,setMessages]=useState<any[]>([]),[draft,setDraft]=useState("");
+ const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[sellerForm,setSellerForm]=useState({name:"",owner:"",phone:"",district:""}),[productForm,setProductForm]=useState({name:"",description:"",price:"",stock:""}),[files,setFiles]=useState<File[]>([]);
+ const [address,setAddress]=useState({recipient_name:"",phone:"",division:"",district:"",upazila:"",union_or_area:"",address_line:""}),[payment,setPayment]=useState<"cod"|"online">("cod");
+ const bn=language==="bn",notify=(s:string)=>{setNotice(s);window.setTimeout(()=>setNotice(""),2800);},go=(s:Screen)=>{setScreen(s);window.scrollTo({top:0,behavior:"smooth"});};
+ useEffect(()=>{if(!supabase){setAuthLoading(false);return;}let alive=true;const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,session)=>{if(!alive)return;const u=session?.user;setAccount(u?{id:u.id,email:u.email??"",name:u.user_metadata?.full_name??u.user_metadata?.name??"",avatar:u.user_metadata?.avatar_url??u.user_metadata?.picture??""}:null);setAuthLoading(false);setScreen(u?"home":"login");});void supabase.auth.getSession().then(({data})=>{if(!alive)return;const u=data.session?.user;setAccount(u?{id:u.id,email:u.email??"",name:u.user_metadata?.full_name??u.user_metadata?.name??"",avatar:u.user_metadata?.avatar_url??u.user_metadata?.picture??""}:null);setAuthLoading(false);setScreen(u?"home":"login");});return()=>{alive=false;subscription.unsubscribe();};},[]);
+ useEffect(()=>{if(!supabase)return;let alive=true;void supabase.from("products").select("id,name,description,selling_price_bdt,stock_quantity,store_id,stores(id,name,district,owner_id,is_verified),categories(name_en,name_bn),product_media(media_url,media_kind,sort_order)").eq("status","active").order("created_at",{ascending:false}).then(({data,error})=>{if(!alive||error||!data)return;setProducts(data.map((r:any)=>({id:r.id,name:r.name,description:r.description??"",price:Number(r.selling_price_bdt),stock:Number(r.stock_quantity),category:r.categories?.name_en??"Other",categoryBn:r.categories?.name_bn??"অন্যান্য",storeId:r.store_id,storeName:r.stores?.name??"MAVO Store",district:r.stores?.district??"",ownerId:r.stores?.owner_id??"",image:r.product_media?.sort((a:any,b:any)=>a.sort_order-b.sort_order).find((m:any)=>m.media_kind==="photo")?.media_url??"",verified:r.stores?.is_verified})));});return()=>{alive=false;};},[]);
+ useEffect(()=>{if(!supabase||!account){setWishlist([]);setCart([]);setOrders([]);setStore(null);setIsSeller(false);return;}let alive=true;Promise.all([supabase.from("wishlists").select("product_id").eq("user_id",account.id),supabase.from("cart_items").select("product_id,quantity,products(id,name,description,selling_price_bdt,stock_quantity,store_id,stores(id,name,district,owner_id,is_verified),categories(name_en,name_bn),product_media(media_url))").eq("user_id",account.id),supabase.from("orders").select("id,status,total_bdt,created_at,stores(name)").eq("buyer_id",account.id).order("created_at",{ascending:false}),supabase.from("user_roles").select("role").eq("user_id",account.id),supabase.from("stores").select("*").eq("owner_id",account.id).maybeSingle()]).then(([w,c,o,r,s])=>{if(!alive)return;if(w.data)setWishlist(w.data.map((x:any)=>x.product_id));if(c.data)setCart(c.data.map((x:any)=>{const p=x.products;return{quantity:x.quantity,product:{id:p.id,name:p.name,description:p.description??"",price:Number(p.selling_price_bdt),stock:p.stock_quantity,storeId:p.store_id,storeName:p.stores?.name??"Store",district:p.stores?.district??"",ownerId:p.stores?.owner_id??"",category:p.categories?.name_en??"Other",categoryBn:p.categories?.name_bn??"অন্যান্য",image:p.product_media?.[0]?.media_url??""} as Product};}));if(o.data)setOrders(o.data);setIsSeller(!!r.data?.some((x:any)=>x.role==="seller"));setStore(s.data??null);});return()=>{alive=false;};},[account]);
+ const filtered=useMemo(()=>products.filter(p=>(category==="All"||p.category===category)&&[p.name,p.description,p.storeName,p.district].join(" ").toLowerCase().includes(search.toLowerCase())),[products,category,search]);
+ const signIn=async()=>{if(!supabase){notify(bn?"লগইন চালু করতে Supabase সংযোগ প্রয়োজন।":"Supabase configuration is required.");return;}setBusy(true);const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});setBusy(false);if(error)notify(error.message);};
+ const signOut=async()=>{if(supabase)await supabase.auth.signOut();setAccount(null);go("login");};
+ const toggleWish=async(p:Product)=>{if(!account){notify(bn?"আগে লগইন করুন।":"Please sign in first.");return;}const yes=wishlist.includes(p.id);setWishlist(v=>yes?v.filter(x=>x!==p.id):[...v,p.id]);if(supabase&&!p.id.startsWith("demo-")){const q=yes?await supabase.from("wishlists").delete().eq("user_id",account.id).eq("product_id",p.id):await supabase.from("wishlists").insert({user_id:account.id,product_id:p.id});if(q.error)notify(q.error.message);}};
+ const addCart=async(p:Product)=>{if(p.id.startsWith("demo-")){notify(bn?"নমুনা পণ্য; বাস্তব অর্ডারের জন্য প্রকাশিত পণ্য ব্যবহার করুন।":"Demo product. Use a live listing for checkout.");return;}setCart(v=>{const x=v.find(i=>i.product.id===p.id);return x?v.map(i=>i.product.id===p.id?{...i,quantity:i.quantity+1}:i):[...v,{product:p,quantity:1}];});if(supabase&&account){const {error}=await supabase.from("cart_items").upsert({user_id:account.id,product_id:p.id,quantity:1},{onConflict:"user_id,product_id"});if(error)notify(error.message);}notify(bn?"কার্টে যোগ হয়েছে।":"Added to cart.");};
+ const loadMessages=async(id:string)=>{if(!supabase)return;const {data,error}=await supabase.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).order("created_at",{ascending:true});if(error)notify(error.message);else setMessages(data??[]);};
+ const startChat=async(p:Product)=>{if(!account){notify(bn?"চ্যাট করতে লগইন করুন।":"Sign in to chat.");return;}if(!supabase||p.id.startsWith("demo-")){notify(bn?"নমুনা পণ্যে চ্যাট চালু নেই।":"Chat is unavailable for demo products.");return;}const {data,error}=await supabase.rpc("start_product_conversation",{p_product_id:p.id});if(error){notify(error.message);return;}setActiveConversation({id:String(data),product_name:p.name});await loadMessages(String(data));go("chat");};
+ const loadInbox=async()=>{if(!supabase||!account)return;setBusy(true);const {data,error}=await supabase.from("conversations").select("id,buyer_id,seller_id,product_id,created_at,products(name)").or("buyer_id.eq."+account.id+",seller_id.eq."+account.id).order("created_at",{ascending:false});setBusy(false);if(error){notify(error.message);return;}setConversations(data??[]);go("inbox");};
+ const sendMessage=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!account||!activeConversation||!draft.trim())return;const body=draft.trim();setDraft("");const {error}=await supabase.from("messages").insert({conversation_id:activeConversation.id,sender_id:account.id,body});if(error){setDraft(body);notify(error.message);}else await loadMessages(activeConversation.id);};
+ const updateQty=async(id:string,n:number)=>{if(n<1){setCart(v=>v.filter(x=>x.product.id!==id));if(supabase&&account)await supabase.from("cart_items").delete().eq("user_id",account.id).eq("product_id",id);return;}setCart(v=>v.map(x=>x.product.id===id?{...x,quantity:n}:x));if(supabase&&account)await supabase.from("cart_items").upsert({user_id:account.id,product_id:id,quantity:n},{onConflict:"user_id,product_id"});};
+ const subtotal=cart.reduce((s,x)=>s+x.product.price*x.quantity,0);
+ const checkout=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!account||!cart.length)return;setBusy(true);const {data:a,error:ae}=await supabase.from("addresses").insert(address).select("id").single();if(ae||!a){setBusy(false);notify(ae?.message??"Address error");return;}const {data,error}=await supabase.rpc("create_checkout_orders",{p_address_id:a.id,p_items:cart.map(x=>({product_id:x.product.id,quantity:x.quantity})),p_payment_method:payment});setBusy(false);if(error){notify(error.message);return;}setCart([]);setOrders((data??[]).map((x:any)=>({id:x.order_id,status:payment==="cod"?"confirmed":"pending_payment",total_bdt:x.total_bdt,created_at:new Date().toISOString()})));go("orders");notify(bn?"অর্ডার তৈরি হয়েছে।":"Order placed.");};
+ const applySeller=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!account)return;setBusy(true);const {error}=await supabase.from("seller_applications").insert({user_id:account.id,business_name:sellerForm.name.trim(),contact_phone:sellerForm.phone.trim(),district:sellerForm.district.trim()});setBusy(false);if(error)notify(error.code==="23505"?(bn?"আবেদন আগে থেকেই আছে।":"An application already exists."):error.message);else notify(bn?"আবেদন জমা হয়েছে। ৳৯৯ যাচাইকরণ ও অ্যাডমিন অনুমোদন বাকি।":"Application submitted. ৳99 verification and admin review remain.");};
+ const publish=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!account||!store)return;if(files.length<1||files.length>5){notify(bn?"১–৫টি ছবি নির্বাচন করুন।":"Choose 1–5 photos.");return;}setBusy(true);const {data:p,error}=await supabase.from("products").insert({store_id:store.id,name:productForm.name,description:productForm.description,selling_price_bdt:Number(productForm.price),stock_quantity:Number(productForm.stock),post_type:"photo",status:"draft"}).select("id").single();if(error||!p){setBusy(false);notify(error?.message??"Product create failed");return;}const media:any[]=[];for(let i=0;i<files.length;i++){const f=files[i],ext=f.name.split(".").pop()||"jpg",path=account.id+"/"+p.id+"/"+Date.now()+"-"+i+"."+ext;const up=await supabase.storage.from("product-media").upload(path,f);if(up.error){setBusy(false);notify(up.error.message);return;}const url=supabase.storage.from("product-media").getPublicUrl(path).data.publicUrl;media.push({product_id:p.id,media_url:url,media_kind:"photo",sort_order:i});}const {error:me}=await supabase.from("product_media").insert(media);if(me){setBusy(false);notify(me.message);return;}const {error:pe}=await supabase.from("products").update({status:"active"}).eq("id",p.id);setBusy(false);if(pe){notify(pe.message);return;}notify(bn?"পণ্য প্রকাশিত হয়েছে।":"Product published.");setProductForm({name:"",description:"",price:"",stock:""});setFiles([]);};
+ const openProduct=(p:Product)=>{setSelectedProduct(p);go("product");},openStore=(p:Product)=>{setSelectedStore({id:p.storeId,name:p.storeName,district:p.district,owner_id:p.ownerId,is_verified:p.verified});go("sellerProfile");};
+ const pageTitle:Record<Screen,string>={login:"Login",home:"Home",explore:"Explore",product:"Product",categories:"Categories",wishlist:"Wishlist",cart:"Cart",checkout:"Checkout",orders:"Orders",seller:"Seller center",inbox:"Inbox",chat:"Chat",profile:"Profile",sellerProfile:"Seller profile",sellerProducts:"Seller products"};
+ const head=(k:string,h:string,d:string)=><div className="page-heading"><span>{k}</span><h1>{h}</h1><p>{d}</p></div>;
+ const grid=(list:Product[])=><div className="mavo-grid">{list.map(p=><article className="mavo-product" key={p.id}><button className="mavo-product-image" onClick={()=>openProduct(p)}>{p.image?<img src={p.image} alt={p.name} loading="lazy"/>:<span className="image-fallback">MAVO</span>}<span className="image-badge">{p.verified?"✓ Verified":"Local pick"}</span></button><button className="heart-float" onClick={()=>void toggleWish(p)}><Heart fill={wishlist.includes(p.id)?"currentColor":"none"}/></button><div className="mavo-product-info"><button className="product-name" onClick={()=>openProduct(p)}>{p.name}</button><strong>৳{money(p.price)}</strong><button className="store-link" onClick={()=>openStore(p)}><Store/>{p.storeName}<span>· {p.district}</span></button></div></article>)}</div>;
+ const nav=<nav className="mavo-bottom-nav"><button className={screen==="home"?"active":""} onClick={()=>go("home")}><Home/><span>{bn?"হোম":"Home"}</span></button><button className={screen==="explore"||screen==="categories"?"active":""} onClick={()=>go("explore")}><Compass/><span>{bn?"খুঁজুন":"Explore"}</span></button><button className="nav-add" onClick={()=>go("seller")}><span><Plus/></span><small>{bn?"বিক্রি":"Sell"}</small></button><button onClick={()=>void loadInbox()}><MessageCircle/><span>{bn?"ইনবক্স":"Inbox"}</span></button><button className={screen==="profile"?"active":""} onClick={()=>go("profile")}><UserRound/><span>{bn?"প্রোফাইল":"Profile"}</span></button></nav>;
+ const header=<header className="mavo-header"><button className="mavo-brand" onClick={()=>go("home")}><span className="mavo-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH</small></span></button><label className="header-search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={bn?"পণ্য খুঁজুন...":"Search products..."}/><button onClick={()=>go("explore")}>{bn?"খুঁজুন":"Search"}</button></label><div className="header-actions"><button className="language-switch" onClick={()=>setLanguage(bn?"en":"bn")}>{bn?"EN":"বাংলা"}</button><button className="header-icon" onClick={()=>go("cart")}><ShoppingCart/><i>{cart.length}</i></button><button className="header-icon" onClick={()=>go("profile")}><UserRound/></button></div></header>;
+ if(authLoading)return <div className="mavo-loading"><span className="mavo-mark">M</span><b>MAVO</b><span>Loading...</span></div>;
+ if(!account||screen==="login")return <div className="login-screen"><div className="login-top"><button className="mavo-brand" onClick={()=>go("login")}><span className="mavo-mark">M</span><span>MAVO<small>MADE FOR BANGLADESH</small></span></button><button className="language-switch" onClick={()=>setLanguage(bn?"en":"bn")}>{bn?"EN":"বাংলা"}</button></div><div className="login-layout"><section className="login-copy"><span className="login-kicker"><i/> BANGLADESH'S LOCAL MARKETPLACE</span><h1>{bn?<>দেশের পণ্য,<br/><em>দেশের মানুষের</em><br/>জন্য।</>:<>Discover local.<br/><em>Shop with MAVO.</em></>}</h1><p>{bn?"বাংলাদেশের স্থানীয় বিক্রেতাদের কাছ থেকে পছন্দের পণ্য কিনুন, নিজের দোকান খুলুন এবং সহজে যোগাযোগ করুন।":"Discover products from local sellers, open your own store and connect with buyers across Bangladesh."}</p><div className="login-points"><span><ShieldCheck/> {bn?"স্থানীয় বিক্রেতা":"Local sellers"}</span><span><Truck/> {bn?"সারা বাংলাদেশে":"Nationwide"}</span><span><Heart/> {bn?"আপনার পছন্দের বাজার":"Your marketplace"}</span></div></section><section className="login-card"><div className="login-card-logo"><span className="mavo-mark">M</span></div><p className="eyebrow">{bn?"স্বাগতম":"WELCOME TO MAVO"}</p><h2>{bn?"আপনার অ্যাকাউন্টে প্রবেশ করুন":"Sign in to MAVO"}</h2><p className="login-sub">{bn?"কেনাকাটা ও বিক্রি শুরু করতে Google দিয়ে নিরাপদে লগইন করুন।":"Continue securely with Google to shop or sell."}</p><button className="google-button" onClick={()=>void signIn()} disabled={busy}><b className="google-g">G</b>{busy?(bn?"সংযোগ হচ্ছে...":"Connecting..."):(bn?"Google দিয়ে চালিয়ে যান":"Continue with Google")}<ArrowRight/></button><div className="login-divider"><span/> SECURE SIGN IN <span/></div><div className="login-trust"><ShieldCheck/><span>{bn?"আপনার Google পরিচয় Supabase Auth-এর মাধ্যমে সুরক্ষিত থাকে।":"Your Google identity is protected through Supabase Auth."}</span></div><small className="terms-note">{bn?"চালিয়ে গেলে MAVO-এর Terms ও Privacy Policy-তে সম্মতি দিচ্ছেন।":"By continuing, you agree to MAVO's Terms and Privacy Policy."}</small></section></div><footer className="login-footer">© 2026 MAVO · MADE FOR BANGLADESH</footer>{notice&&<div className="mavo-toast">{notice}</div>}</div>;
+ return <div className="mavo-app"><div className="announcement"><span><ShieldCheck/>{bn?"বাংলাদেশের জন্য তৈরি মার্কেটপ্লেস":"A marketplace made for Bangladesh"}</span><span>বাংলাদেশ · BDT ৳</span></div>{header}<main className="mavo-main">{screen!=="home"&&<div className="back-row"><button onClick={()=>go("home")}><ArrowLeft/> {bn?"হোমে ফিরুন":"Back to home"}</button><span>{pageTitle[screen]}</span></div>}
+ {screen==="home"&&<><section className="home-hero"><div className="hero-copy"><span className="hero-label"><i/> {bn?"বাংলাদেশি পণ্য · বাংলাদেশি বিক্রেতা":"LOCAL PRODUCTS · LOCAL SELLERS"}</span><h1>{bn?<>দেশের পণ্য,<br/><em>দেশের মানুষের</em> জন্য।</>:<>Local finds.<br/><em>Made for you.</em></>}</h1><p>{bn?"বাংলাদেশের বিশ্বস্ত বিক্রেতাদের কাছ থেকে পছন্দের পণ্য খুঁজে নিন। এক জায়গায়, সহজে।":"Discover products from independent sellers across Bangladesh."}</p><div className="hero-buttons"><button className="gradient-btn" onClick={()=>go("explore")}>{bn?"পণ্য দেখুন":"Explore products"} <ArrowRight/></button><button className="plain-btn" onClick={()=>go("seller")}>{bn?"বিক্রি শুরু করুন":"Start selling"}</button></div><div className="hero-trust"><span><Check/>{bn?"স্থানীয় স্টোর":"Local stores"}</span><span><Check/>{bn?"সহজ কেনাকাটা":"Easy shopping"}</span></div></div><div className="hero-art"><div className="hero-glow"/><div className="hero-product-card card-one"><img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500" alt="MAVO product"/></div><div className="hero-product-card card-two"><img src="https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=500" alt="MAVO product"/></div><div className="hero-floating">✦ DESHI PICKS</div></div></section><div className="benefit-strip"><div><Store/><span><b>{bn?"স্থানীয় স্টোর":"Local stores"}</b><small>{bn?"দেশের বিক্রেতাদের খুঁজুন":"Discover local sellers"}</small></span></div><div><ShieldCheck/><span><b>{bn?"বিশ্বস্ত কেনাকাটা":"Shop with confidence"}</b><small>{bn?"বিক্রেতা যাচাই করা হয়":"Seller applications reviewed"}</small></span></div><div><Truck/><span><b>{bn?"বাংলাদেশজুড়ে":"Across Bangladesh"}</b><small>{bn?"সারা দেশে পণ্য":"Products nationwide"}</small></span></div></div><section className="catalog-section"><div className="section-title"><div><span>CURATED FOR YOU</span><h2>{bn?"জনপ্রিয় পণ্য":"Popular products"}</h2></div><button onClick={()=>go("explore")}>{bn?"সব দেখুন":"View all"} <ArrowRight/></button></div><div className="category-pills">{cats.map(c=><button className={category===c[0]?"selected":""} onClick={()=>{setCategory(c[0]);go("explore");}}>{c[2]} {bn?c[1]:c[0]}</button>)}</div>{grid(products.slice(0,8))}</section></>}
+ {screen==="explore"&&<>{head("DISCOVER MAVO",bn?"পণ্য খুঁজুন":"Explore products",bn?"ক্যাটাগরি, নাম অথবা দোকান দিয়ে পণ্য খুঁজুন।":"Find products by category, name or store.")}<label className="large-search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={bn?"যা খুঁজছেন লিখুন...":"Search products and stores..."}/></label><div className="category-pills">{cats.map(c=><button className={category===c[0]?"selected":""} onClick={()=>setCategory(c[0])}>{c[2]} {bn?c[1]:c[0]}</button>)}</div>{grid(filtered)}</>}
+ {screen==="categories"&&<>{head("SHOP BY CATEGORY",bn?"ক্যাটাগরি":"Categories",bn?"আপনার পছন্দের বিভাগ বেছে নিন।":"Choose a category.")}<div className="category-tiles">{cats.slice(1).map(c=><button onClick={()=>{setCategory(c[0]);go("explore");}}><span>{c[2]}</span><b>{bn?c[1]:c[0]}</b><ChevronRight/></button>)}</div></>}
+ {screen==="product"&&selectedProduct&&<div className="detail-layout"><div className="detail-image">{selectedProduct.image&&<img src={selectedProduct.image} alt={selectedProduct.name}/>}</div><div className="detail-info"><span className="detail-kicker">{selectedProduct.category}</span><h1>{selectedProduct.name}</h1><div className="detail-price">৳{money(selectedProduct.price)}</div><p>{selectedProduct.description}</p><div className="detail-meta"><span><Package/>{bn?"স্টক":"Stock"}: {selectedProduct.stock}</span><span><MapPin/>{selectedProduct.district}</span></div><button className="gradient-btn full-btn" onClick={()=>void addCart(selectedProduct)}><ShoppingCart/>{bn?"কার্টে যোগ করুন":"Add to cart"}</button><button className="outline-btn full-btn" onClick={()=>void startChat(selectedProduct)}><MessageCircle/>{bn?"বিক্রেতাকে মেসেজ":"Message seller"}</button><button className="store-panel" onClick={()=>openStore(selectedProduct)}><span className="store-avatar"><Store/></span><span><b>{selectedProduct.storeName}</b><small>{bn?"বিক্রেতার স্টোর দেখুন":"View seller store"}</small></span><ChevronRight/></button></div></div>}
+ {screen==="wishlist"&&<>{head("SAVED FOR LATER",bn?"পছন্দের পণ্য":"Your wishlist",bn?"আপনার সংরক্ষণ করা পণ্যগুলো এখানে পাবেন।":"Your saved products.")}{grid(products.filter(p=>wishlist.includes(p.id)))}</>}
+ {screen==="cart"&&<>{head("YOUR BAG",bn?"শপিং কার্ট":"Shopping cart",bn?"অর্ডার করার আগে পণ্য ও পরিমাণ দেখে নিন।":"Review your items before checkout.")}{cart.length?<div className="cart-layout"><div className="cart-list">{cart.map(x=><div className="cart-row"><img src={x.product.image} alt=""/><div className="cart-item-info"><b>{x.product.name}</b><small>{x.product.storeName}</small><strong>৳{money(x.product.price)}</strong><div className="quantity"><button onClick={()=>void updateQty(x.product.id,x.quantity-1)}>−</button><span>{x.quantity}</span><button onClick={()=>void updateQty(x.product.id,x.quantity+1)}>+</button></div></div><button className="remove-btn" onClick={()=>void updateQty(x.product.id,0)}><Trash2/></button></div>)}</div><aside className="summary-card"><h3>{bn?"অর্ডারের সারাংশ":"Order summary"}</h3><div><span>Subtotal</span><b>৳{money(subtotal)}</b></div><div><span>Delivery</span><b>{subtotal>=2000?"Free":"৳60"}</b></div><hr/><div className="summary-total"><span>Total</span><b>৳{money(subtotal+(subtotal>=2000?0:60))}</b></div><button className="gradient-btn full-btn" onClick={()=>go("checkout")}>{bn?"চেকআউট করুন":"Checkout"} <ArrowRight/></button></aside></div>:<div className="empty-panel"><ShoppingCart/><h3>{bn?"আপনার কার্ট খালি":"Your cart is empty"}</h3><button className="gradient-btn" onClick={()=>go("explore")}>{bn?"পণ্য দেখুন":"Explore products"}</button></div>}</>}
+ {screen==="checkout"&&<>{head("SECURE CHECKOUT",bn?"ডেলিভারি ঠিকানা":"Delivery address",bn?"আপনার ঠিকানা লিখে অর্ডার নিশ্চিত করুন।":"Enter delivery details.")}<form className="checkout-form" onSubmit={checkout}><div className="form-grid">{(["recipient_name","phone","division","district","upazila","union_or_area","address_line"] as const).map(k=><label className={k==="address_line"?"wide-field":""}>{({recipient_name:bn?"প্রাপকের নাম":"Recipient name",phone:bn?"মোবাইল নম্বর":"Phone",division:bn?"বিভাগ":"Division",district:bn?"জেলা":"District",upazila:bn?"উপজেলা":"Upazila",union_or_area:bn?"এলাকা":"Area",address_line:bn?"সম্পূর্ণ ঠিকানা":"Full address"})[k]}{k==="address_line"?<textarea required rows={3} value={address[k]} onChange={e=>setAddress({...address,[k]:e.target.value})}/>:<input required={k!=="union_or_area"} value={address[k]} onChange={e=>setAddress({...address,[k]:e.target.value})}/>}</label>)}</div><div className="payment-choice"><h3>{bn?"পেমেন্ট পদ্ধতি":"Payment method"}</h3><label><input type="radio" checked={payment==="cod"} onChange={()=>setPayment("cod")}/> Cash on delivery</label><label><input type="radio" checked={payment==="online"} onChange={()=>setPayment("online")}/> Online payment (gateway setup required)</label></div><button className="gradient-btn" disabled={busy||!cart.length}>{busy?"Please wait...":(bn?"অর্ডার নিশ্চিত করুন":"Place order")} <ArrowRight/></button></form></>}
+ {screen==="orders"&&<>{head("ORDER HISTORY",bn?"আমার অর্ডার":"My orders",bn?"আপনার অর্ডার ও ডেলিভারির অবস্থা দেখুন।":"Track your orders.")}{orders.length?<div className="order-list">{orders.map(o=><article><div className="order-icon"><Package/></div><div><b>Order #{String(o.id).slice(0,8)}</b><small>{o.stores?.name??"MAVO Store"} · {new Date(o.created_at).toLocaleDateString()}</small></div><span className="status-pill">{String(o.status).replaceAll("_"," ")}</span><strong>৳{money(Number(o.total_bdt))}</strong></article>)}</div>:<div className="empty-panel"><Package/><h3>{bn?"এখনো কোনো অর্ডার নেই":"No orders yet"}</h3><button className="gradient-btn" onClick={()=>go("explore")}>{bn?"কেনাকাটা শুরু করুন":"Start shopping"}</button></div>}</>}
+ {screen==="seller"&&<>{head("SELLER STUDIO",bn?"সেলার সেন্টার":"Seller center",bn?"আপনার দোকান পরিচালনা করুন অথবা MAVO-তে বিক্রি শুরু করুন।":"Manage your store or start selling.")}{isSeller&&store?<div className="seller-dashboard"><div className="seller-welcome"><span className="store-avatar big"><Store/></span><div><span className="detail-kicker">SELLER ACCOUNT</span><h2>{store.name}</h2><p>{store.district} · {store.is_verified?"Verified":"Under review"}</p></div></div><div className="dashboard-actions"><button onClick={()=>go("sellerProducts")}><Package/> My products <ChevronRight/></button><button onClick={()=>void loadInbox()}><MessageCircle/> Buyer messages <ChevronRight/></button></div><form className="checkout-form" onSubmit={publish}><h3>{bn?"নতুন পণ্য প্রকাশ করুন":"Publish a product"}</h3><div className="form-grid"><label>Product name<input required value={productForm.name} onChange={e=>setProductForm({...productForm,name:e.target.value})}/></label><label>Price (BDT)<input required type="number" min="1" value={productForm.price} onChange={e=>setProductForm({...productForm,price:e.target.value})}/></label><label>Stock<input required type="number" min="0" value={productForm.stock} onChange={e=>setProductForm({...productForm,stock:e.target.value})}/></label><label className="wide-field">Description<textarea rows={3} value={productForm.description} onChange={e=>setProductForm({...productForm,description:e.target.value})}/></label><label className="wide-field file-pick"><Upload/> Choose 1–5 photos<input type="file" accept="image/*" multiple onChange={e=>setFiles(Array.from(e.target.files??[]).slice(0,5))}/><small>{files.map(f=>f.name).join(", ")}</small></label></div><button className="gradient-btn" disabled={busy}>{busy?"Publishing...":"Publish product"}</button></form></div>:<div className="seller-apply"><div className="seller-apply-art"><Store/></div><h2>{bn?"MAVO-তে আপনার দোকান খুলুন":"Open your store on MAVO"}</h2><p>{bn?"আবেদন জমা দিন, ৳৯৯ যাচাইকরণ ফি পরিশোধ করুন এবং অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।":"Apply, complete the ৳99 verification fee and wait for admin approval."}</p><form onSubmit={applySeller} className="seller-apply-form"><label>Store name<input required value={sellerForm.name} onChange={e=>setSellerForm({...sellerForm,name:e.target.value})}/></label><label>Owner name<input required value={sellerForm.owner} onChange={e=>setSellerForm({...sellerForm,owner:e.target.value})}/></label><label>Phone<input required value={sellerForm.phone} onChange={e=>setSellerForm({...sellerForm,phone:e.target.value})}/></label><label>District<input required value={sellerForm.district} onChange={e=>setSellerForm({...sellerForm,district:e.target.value})}/></label><button className="gradient-btn" disabled={busy}>Submit application</button></form></div>}</>}
+ {screen==="inbox"&&<>{head("MESSAGES",bn?"ইনবক্স":"Inbox",bn?"ক্রেতা ও বিক্রেতার কথোপকথন।":"Your conversations.")}<div className="conversation-list">{conversations.map(c=><button onClick={()=>{setActiveConversation({...c,product_name:c.products?.name});void loadMessages(c.id);go("chat");}}><span className="conversation-avatar"><MessageCircle/></span><span><b>{c.products?.name??"Product conversation"}</b><small>{new Date(c.created_at).toLocaleDateString()}</small></span><ChevronRight/></button>)}{!conversations.length&&!busy&&<div className="empty-inline">{bn?"এখনো কোনো মেসেজ নেই। পণ্যের পেজ থেকে বিক্রেতাকে মেসেজ করুন।":"No messages yet. Message a seller from a product page."}</div>}</div></>}
+ {screen==="chat"&&<>{head("PRIVATE CHAT",activeConversation?.product_name??"Chat",bn?"আপনার কথোপকথন":"Your conversation")}<div className="chat-panel"><div className="chat-messages">{messages.map(m=><div className={m.sender_id===account.id?"message mine":"message"}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</small></div>)}</div><form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder={bn?"মেসেজ লিখুন...":"Write a message..."}/><button disabled={!draft.trim()}><Send/></button></form></div></>}
+ {screen==="profile"&&<>{head("YOUR MAVO ACCOUNT",bn?"আমার প্রোফাইল":"My profile",bn?"আপনার অ্যাকাউন্ট ও কেনাকাটার শর্টকাট।":"Your account and shortcuts.")}<div className="profile-card"><div className="profile-avatar">{account.avatar?<img src={account.avatar} alt=""/>:<UserRound/>}</div><div><h2>{account.name||"MAVO User"}</h2><p>{account.email}</p><span className="status-pill">{isSeller?"Seller":"Buyer"}</span></div><button className="outline-btn" onClick={()=>void signOut()}><LogOut/> Sign out</button></div><div className="profile-links"><button onClick={()=>go("orders")}><Package/> My orders <ChevronRight/></button><button onClick={()=>go("wishlist")}><Heart/> Wishlist <ChevronRight/></button><button onClick={()=>void loadInbox()}><MessageCircle/> Inbox <ChevronRight/></button><button onClick={()=>go("seller")}><Store/> Seller center <ChevronRight/></button><button onClick={()=>go("categories")}><Compass/> Categories <ChevronRight/></button></div></>}
+ {screen==="sellerProfile"&&selectedStore&&<>{head("LOCAL SELLER",selectedStore.name,bn?"এই দোকানের পণ্য দেখুন।":"Discover this seller's products.")}<div className="store-profile-banner"><span className="store-avatar big"><Store/></span><div><h2>{selectedStore.name}</h2><p><MapPin/>{selectedStore.district} {selectedStore.is_verified&&"✓ Verified"}</p></div><button className="gradient-btn" onClick={()=>go("sellerProducts")}>All products</button></div>{grid(products.filter(p=>p.storeId===selectedStore.id))}</>}
+ {screen==="sellerProducts"&&<>{head("SELLER CATALOG",bn?"দোকানের সব পণ্য":"All seller products",selectedStore?.name??store?.name??"MAVO Store")}{grid(products.filter(p=>selectedStore?p.storeId===selectedStore.id:p.storeId===store?.id))}</>}
+ </main>{nav}<footer className="mavo-footer"><b>MAVO</b><span>MADE FOR BANGLADESH · © 2026</span><span>{bn?"বাংলাদেশি বিক্রেতাদের পাশে":"Supporting local sellers"}</span></footer>{notice&&<div className="mavo-toast">{notice}</div>}</div>;
 }
