@@ -24,6 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,10 +41,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Navy = Color(0xFF071426)
-private val Blue = Color(0xFF1677FF)
-private val Panel = Color(0xFF10233D)
-private val Muted = Color(0xFFB7C7DC)
+private val Navy = Color(0xFFFFFBF8)
+private val Blue = Color(0xFF9250C8)
+private val Panel = Color(0xFFFFFFFF)
+private val Muted = Color(0xFF8E8799)
 
 data class DemoProduct(val id: String, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String)
 private val demoProducts = listOf(
@@ -237,9 +239,9 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
         (category == "All" || p.category == category) &&
         (tab != "Wishlist" || saved.contains(p.id))
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Blue, background = Navy, surface = Panel)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFFE98545), secondary = Color(0xFF9250C8), background = Navy, surface = Panel, onBackground = Color(0xFF29243A), onSurface = Color(0xFF29243A))) {
         Scaffold(containerColor = Navy, bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0B1B33)) {
+            NavigationBar(containerColor = Color(0xFFFFFFFF)) {
                 listOf("Home","Explore","Sell","Inbox","Profile").forEach { name ->
                     val icon = when(name) { "Home" -> Icons.Default.Home; "Explore" -> Icons.Default.Explore; "Sell" -> Icons.Default.Store; "Inbox" -> Icons.Default.Mail; else -> Icons.Default.Person }
                     NavigationBarItem(selected = tab == name, onClick = { tab = name; opened = null }, icon = { Icon(icon, contentDescription = name) }, label = { Text(if (bn) mapOf("Home" to "হোম","Explore" to "খুঁজুন","Sell" to "বিক্রি","Inbox" to "ইনবক্স","Profile" to "প্রোফাইল").getValue(name) else name) })
@@ -248,7 +250,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column { Text("MAVO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black); Text("MADE FOR BANGLADESH.", color = Color(0xFF8EBEFF), fontSize = 9.sp) }
+                    Column { Text("MAVO", color = Color(0xFF29243A), fontSize = 26.sp, fontWeight = FontWeight.Black); Text("MADE FOR BANGLADESH.", color = Color(0xFF9250C8), fontSize = 9.sp) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { tab = "Wishlist"; opened = null }) { Icon(Icons.Default.Favorite, null, tint = Color(0xFFFF7B9C)); Text(saved.size.toString(), color = Color.White) }
                         TextButton(onClick = { tab = "Cart"; opened = null }) { Icon(Icons.Default.ShoppingCart, null, tint = Color.White); Text(cart.values.sum().toString(), color = Color.White) }
@@ -260,16 +262,16 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         val p = opened!!
                         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextButton(onClick = { opened = null }) { Text(if (bn) "← ফিরে যান" else "← Back") }
-                            Box(Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF1B3B60), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 76.sp) }
+                            Box(Modifier.fillMaxWidth().height(170.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 76.sp) }
                             Text(if (bn) p.bn else p.en, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                            Text("৳" + p.price, color = Color(0xFF77B7FF), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text("৳" + p.price, color = Color(0xFF9250C8), fontSize = 21.sp, fontWeight = FontWeight.Bold)
                             Text(if (bn) p.detail else "Demo product description.", color = Muted)
                             Text((if (bn) "বিক্রেতা: " else "Seller: ") + p.seller, color = Muted)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }, modifier = Modifier.weight(1f)) { Text(if (saved.contains(p.id)) { if (bn) "সংরক্ষিত" else "Saved" } else { if (bn) "পছন্দে রাখুন" else "Wishlist" }) }
                                 Button(onClick = { cart = cart + (p.id to ((cart[p.id] ?: 0) + 1)); notice = if (bn) "কার্টে যোগ হয়েছে (ডিভাইসে)" else "Added to local cart" }, modifier = Modifier.weight(1f)) { Text(if (bn) "কার্টে যোগ করুন" else "Add to cart") }
                             }
-                            Text(if (p.id.startsWith("demo-")) { if (bn) "নমুনা পণ্য—এটি দিয়ে অর্ডার করা যাবে না।" else "Sample listing — ordering is not available for this item." } else { if (bn) "সার্ভারের পণ্য। অর্ডার চালু করতে লগইন ও চেকআউট প্রয়োজন।" else "Live listing. Sign-in and checkout are required to order." }, color = Color(0xFFFFD18A), fontSize = 12.sp)
+                            Text(if (p.id.startsWith("demo-")) { if (bn) "নমুনা পণ্য—এটি দিয়ে অর্ডার করা যাবে না।" else "Sample listing — ordering is not available for this item." } else { if (bn) "সার্ভারের পণ্য। অর্ডার চালু করতে লগইন ও চেকআউট প্রয়োজন।" else "Live listing. Sign-in and checkout are required to order." }, color = Color(0xFFE98545), fontSize = 12.sp)
                             if (!p.id.startsWith("demo-")) {
                                 OutlinedButton(enabled = accessToken.isNotBlank(), onClick = { startChatProductId = p.id }, modifier = Modifier.fillMaxWidth()) {
                                     Text(if (bn) "বিক্রেতাকে মেসেজ করুন" else "Message seller")
@@ -303,18 +305,36 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                             }
                             Text((if (catalogLoading) (if (bn) "পণ্য লোড হচ্ছে…" else "Loading products…") else catalogMessage) + " • " + (if (bn) "বিস্তারিত দেখতে চাপ দিন" else "tap to view details"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
                             if (filtered.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (bn) "কোনো পণ্য পাওয়া যায়নি" else "No products found", color = Muted) }
-                            else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            else LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(bottom = 20.dp)
+                            ) {
                                 items(filtered, key = { it.id }) { p ->
-                                    Card(Modifier.fillMaxWidth().clickable { opened = p }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
-                                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Box(Modifier.size(76.dp).background(Color(0xFF1B3B60), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 36.sp) }
-                                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                                                Text(if (bn) p.categoryBn else p.category, color = Color(0xFF8EBEFF), fontSize = 10.sp)
-                                                Text(if (bn) p.bn else p.en, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                                Text("৳" + p.price, color = Color(0xFF77B7FF), fontWeight = FontWeight.Bold)
-                                                Text(p.seller, color = Muted, fontSize = 10.sp)
+                                    Card(
+                                        Modifier.fillMaxWidth().clickable { opened = p },
+                                        colors = CardDefaults.cardColors(containerColor = Panel),
+                                        shape = RoundedCornerShape(16.dp),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                    ) {
+                                        Column {
+                                            Box(
+                                                Modifier.fillMaxWidth().height(132.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) { Text(p.emoji, fontSize = 48.sp) }
+                                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                Text(if (bn) p.categoryBn else p.category, color = Color(0xFF9250C8), fontSize = 10.sp)
+                                                Text(if (bn) p.bn else p.en, color = Color(0xFF29243A), fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                                Text("৳" + p.price, color = Color(0xFFE98545), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(p.seller, color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                                    IconButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }, modifier = Modifier.size(30.dp)) {
+                                                        Icon(Icons.Default.Favorite, null, tint = if (saved.contains(p.id)) Color(0xFFFF7B9C) else Muted, modifier = Modifier.size(17.dp))
+                                                    }
+                                                }
                                             }
-                                            IconButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }) { Icon(Icons.Default.Favorite, null, tint = if (saved.contains(p.id)) Color(0xFFFF7B9C) else Muted) }
                                         }
                                     }
                                 }
@@ -463,7 +483,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                 }
                             }
                             Text(if (bn) "পরবর্তী ধাপে Google লগইন ও সার্ভার সংযোগের পর আবেদন জমা এবং ৳৯৯ যাচাইকরণ ফি যুক্ত হবে। এখন কোনো টাকা কাটা হবে না।" else "Application submission and the ৳99 verification fee will be added after Google sign-in and backend setup. No payment is taken now.", color = Color(0xFFFFD18A), fontSize = 12.sp)
-                            Divider(color = Color(0xFF29415F), thickness = 1.dp)
+                            Divider(color = Color(0xFFF8F3F8), thickness = 1.dp)
                             Text(if (bn) "দোকানের পণ্য আপলোড" else "Upload a store product", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Text(if (bn) "অনুমোদিত Seller অ্যাকাউন্ট ও লগইন প্রয়োজন। ছবি পোস্টে ১–৫টি ছবি অথবা ভিডিও পোস্টে সর্বোচ্চ ৩০ সেকেন্ডের ১টি ভিডিও দিন।" else "Requires an approved seller account and sign-in. Add 1–5 photos or one video up to 30 seconds.", color = Muted, fontSize = 12.sp)
                             OutlinedTextField(productName, { productName = it }, label = { Text(if (bn) "পণ্যের নাম" else "Product name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -560,7 +580,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     items(conversationRows, key = { it.optString("id") }) { convo ->
                                         val id = convo.optString("id")
-                                        Card(Modifier.fillMaxWidth().clickable { activeConversationId = id }, colors = CardDefaults.cardColors(containerColor = if (activeConversationId == id) Color(0xFF183B64) else Panel)) {
+                                        Card(Modifier.fillMaxWidth().clickable { activeConversationId = id }, colors = CardDefaults.cardColors(containerColor = if (activeConversationId == id) Color(0xFFFFF1E8) else Panel)) {
                                             Column(Modifier.padding(10.dp)) {
                                                 Text(if (bn) "কথোপকথন" else "Conversation", color = Color.White, fontWeight = FontWeight.Bold)
                                                 Text(id, color = Muted, fontSize = 10.sp)
@@ -647,9 +667,9 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                     Spacer(Modifier.width(8.dp))
                                     Text(if (bn) "Google দিয়ে চালিয়ে যান" else "Continue with Google")
                                 }
-                                if (authError.isNotBlank()) Text(authError, color = Color(0xFFFFB4A8))
+                                if (authError.isNotBlank()) Text(authError, color = Color(0xFFE98545))
                             } else {
-                                Text((if (bn) "লগইন করা আছে: " else "Signed in as: ") + signedInEmail, color = Color(0xFF9ED0FF))
+                                Text((if (bn) "লগইন করা আছে: " else "Signed in as: ") + signedInEmail, color = Color(0xFF9250C8))
                                 Button(enabled = !loadOrders, onClick = { loadOrders = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আমার অর্ডার দেখুন" else "Load my orders") }
                                 LaunchedEffect(loadOrders) {
                                     if (loadOrders) {
