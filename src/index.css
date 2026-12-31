@@ -5,3 +5,101 @@
 @media(max-width:850px){.mavo-header{height:68px;padding:0 17px;gap:12px}.header-search{max-width:none}.header-search button{display:none}.mavo-brand{font-size:21px}.home-hero{min-height:350px}.hero-copy{padding:40px 0 30px 34px}.hero-product-card{width:150px;height:195px}.hero-art{min-height:320px}.mavo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mavo-product-image{height:190px}.detail-image{height:400px}.login-layout{gap:35px}.login-card{padding:26px}}
 @media(max-width:620px){.mavo-app{padding-bottom:78px}.announcement{height:27px;padding:0 14px;font-size:8px}.mavo-header{height:61px;padding:0 13px;gap:7px}.mavo-brand{font-size:19px;gap:7px}.mavo-brand small{font-size:6px;letter-spacing:.9px}.mavo-brand .mavo-mark{width:32px;height:32px;border-radius:10px;font-size:20px}.header-search{height:37px;padding:0 9px;gap:6px}.header-search svg{width:14px}.header-search input{font-size:10px}.header-actions{gap:1px}.language-switch{padding:7px;font-size:9px}.header-icon{padding:6px}.header-icon svg{width:17px}.mavo-main{padding:0 14px}.home-hero{margin:14px 0;border-radius:18px;grid-template-columns:1fr;min-height:unset}.hero-copy{padding:30px 23px 10px}.hero-copy h1{font-size:40px;margin:16px 0 10px;letter-spacing:-1.8px}.hero-copy>p{font-size:11px;line-height:1.8}.hero-buttons{margin-top:17px}.gradient-btn{padding:12px 14px;font-size:10px}.plain-btn{font-size:10px}.hero-trust{margin-top:17px;font-size:8px}.hero-art{min-height:225px}.hero-glow{width:210px;height:210px}.hero-product-card{width:115px;height:150px;border-width:5px;border-radius:14px}.card-one{transform:rotate(-11deg) translate(-35px,0)}.card-two{transform:rotate(10deg) translate(38px,5px)}.hero-floating{right:20px;bottom:19px;font-size:7px;padding:8px 11px}.benefit-strip{grid-template-columns:1fr;gap:12px;padding:14px;margin-bottom:35px}.benefit-strip>div>svg{width:34px;height:34px}.benefit-strip b{font-size:10px}.benefit-strip small{font-size:8px}.section-title h2{font-size:21px}.section-title>div>span{font-size:8px}.section-title>button{font-size:9px}.category-pills{gap:7px;padding-bottom:13px}.category-pills button{font-size:9px;padding:9px 12px}.mavo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mavo-product{border-radius:12px}.mavo-product-image{height:155px}.mavo-product-info{padding:10px}.product-name{font-size:10px}.mavo-product-info>strong{font-size:13px;margin-top:6px}.store-link{font-size:8px;gap:4px}.store-link span{display:none}.image-badge{font-size:7px;top:8px;left:8px}.heart-float{width:29px;height:29px;top:7px;right:7px}.page-heading{padding:17px 0}.page-heading h1{font-size:24px}.page-heading p{font-size:10px;line-height:1.6}.back-row{padding-top:13px}.back-row button,.back-row span{font-size:9px}.large-search{padding:12px}.category-tiles{grid-template-columns:1fr 1fr;gap:9px}.category-tiles button{padding:12px;gap:8px}.category-tiles button>span{width:34px;height:34px;font-size:17px}.category-tiles button b{font-size:9px}.detail-layout{grid-template-columns:1fr;gap:15px;padding-top:14px}.detail-image{height:310px}.detail-info{padding:0}.detail-info h1{font-size:24px}.detail-price{font-size:22px}.detail-info>p{font-size:11px;margin:12px 0}.detail-meta{font-size:9px}.cart-layout{grid-template-columns:1fr;gap:14px}.cart-row{gap:10px;padding:9px}.cart-row>img{width:75px;height:82px}.cart-item-info>b{font-size:10px}.cart-item-info>small{font-size:8px}.cart-item-info>strong{font-size:12px}.summary-card{padding:15px}.form-grid{grid-template-columns:1fr;gap:11px}.wide-field{grid-column:auto}.checkout-form{padding:14px}.payment-choice{gap:10px}.payment-choice label{font-size:9px}.order-list article{gap:9px;padding:10px}.order-list article>strong{font-size:11px}.order-list b{font-size:10px}.order-list small{font-size:8px}.status-pill{font-size:7px;padding:5px 7px}.seller-welcome,.store-profile-banner{padding:12px;gap:10px}.seller-welcome h2,.store-profile-banner h2{font-size:15px}.store-avatar.big{width:48px;height:48px}.dashboard-actions{grid-template-columns:1fr;gap:8px}.dashboard-actions button{padding:12px}.seller-apply{padding:17px}.seller-apply h2{font-size:17px}.seller-apply-form{grid-template-columns:1fr}.seller-apply-form button{grid-column:auto}.profile-card{padding:13px;gap:10px;flex-wrap:wrap}.profile-avatar{width:48px;height:48px}.profile-card h2{font-size:12px}.profile-card p{font-size:8px}.profile-links button{padding:13px;font-size:10px}.chat-panel{height:calc(100dvh - 270px);min-height:330px}.mavo-footer{display:none}.mavo-bottom-nav{position:fixed;z-index:40;bottom:0;left:0;right:0;height:66px;padding:5px 5px calc(5px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:#fff;border-top:1px solid #f0edf2;box-shadow:0 -5px 20px #4c365508}.mavo-bottom-nav button{border:0;background:transparent;color:#a29aa9;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;font-size:8px}.mavo-bottom-nav button svg{width:18px;height:18px}.mavo-bottom-nav button.active{color:#9654c5}.mavo-bottom-nav .nav-add{margin-top:-18px;color:#a35bc2}.nav-add>span{width:39px;height:39px;border-radius:14px;background:var(--gradient);color:#fff;display:grid;place-items:center}.nav-add small{font-size:8px;font-weight:700}.mavo-toast{bottom:77px;font-size:10px}.login-screen{padding:0 17px;background:radial-gradient(circle at 50% 0,#fff0e5,transparent 34%),radial-gradient(circle at 100% 100%,#f4e9ff,transparent 38%),#fff}.login-top{height:67px}.login-layout{grid-template-columns:1fr;gap:20px;padding:22px 0 30px}.login-copy{padding:0;text-align:center}.login-kicker{justify-content:center;font-size:7px}.login-copy h1{font-size:39px;letter-spacing:-1.5px;margin:14px 0 10px}.login-copy>p{font-size:10px;line-height:1.7;margin:auto}.login-points{justify-content:center;gap:10px;margin-top:14px}.login-points span{font-size:8px}.login-card{justify-self:center;padding:23px 19px;border-radius:17px;max-width:420px}.login-card-logo{margin-bottom:11px}.login-card-logo .mavo-mark{width:43px;height:43px;font-size:25px}.login-card h2{font-size:19px}.login-sub{font-size:9px;margin-bottom:17px}.google-button{height:47px;font-size:10px}.login-divider{margin:18px 0}.login-trust{font-size:8px}.terms-note{font-size:7px}.login-footer{font-size:7px;padding:12px 0 18px}}
 @media(min-width:621px){.mavo-bottom-nav{display:none!important}}
+
+
+/* MAVO reference app-shell: one consistent mobile-first canvas for web and Android */
+body{background:#f4f5f7}
+.mavo-app{width:100%;max-width:430px;min-height:100vh;margin:0 auto;background:#fff;box-shadow:0 0 34px rgba(17,24,39,.07);padding-bottom:82px}
+.announcement{padding-left:12px;padding-right:12px}
+.mavo-header{position:sticky;top:0;z-index:35;width:100%;max-width:430px;height:61px;padding:0 12px;gap:7px;background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
+.mavo-brand{font-size:19px;gap:7px}
+.mavo-brand small{font-size:6px;letter-spacing:.9px}
+.mavo-brand .mavo-mark{width:32px;height:32px;border-radius:10px;font-size:20px}
+.header-search{height:37px;padding:0 9px;gap:6px}
+.header-search svg{width:14px}
+.header-search input{font-size:10px}
+.header-search button{display:none}
+.header-actions{gap:1px}
+.language-switch{padding:7px;font-size:9px}
+.header-icon{padding:6px}
+.header-icon svg{width:17px}
+.mavo-main{max-width:430px;padding:0 12px}
+.home-hero{margin:14px 0;border-radius:18px;grid-template-columns:1fr;min-height:unset}
+.hero-copy{padding:30px 20px 10px}
+.hero-copy h1{font-size:40px;margin:16px 0 10px;letter-spacing:-1.8px}
+.hero-copy>p{font-size:11px;line-height:1.8}
+.hero-buttons{margin-top:17px}
+.hero-art{min-height:225px}
+.hero-glow{width:210px;height:210px}
+.hero-product-card{width:115px;height:150px;border-width:5px;border-radius:14px}
+.card-one{transform:rotate(-11deg) translate(-35px,0)}
+.card-two{transform:rotate(10deg) translate(38px,5px)}
+.hero-floating{right:20px;bottom:19px;font-size:7px;padding:8px 11px}
+.benefit-strip{grid-template-columns:1fr;gap:12px;padding:14px;margin-bottom:28px}
+.benefit-strip>div>svg{width:34px;height:34px}
+.benefit-strip b{font-size:10px}
+.benefit-strip small{font-size:8px}
+.section-title h2{font-size:21px}
+.section-title>div>span{font-size:8px}
+.section-title>button{font-size:9px}
+.category-pills{gap:7px;padding-bottom:13px}
+.category-pills button{font-size:9px;padding:9px 12px}
+.mavo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mavo-product{border-radius:12px}
+.mavo-product-image{height:155px}
+.mavo-product-info{padding:10px}
+.product-name{font-size:10px}
+.mavo-product-info>strong{font-size:13px;margin-top:6px}
+.store-link{font-size:8px;gap:4px}
+.store-link span{display:none}
+.image-badge{font-size:7px;top:8px;left:8px}
+.heart-float{width:29px;height:29px;top:7px;right:7px}
+.page-heading{padding:17px 0}
+.page-heading h1{font-size:24px}
+.page-heading p{font-size:10px;line-height:1.6}
+.back-row{padding-top:13px}
+.back-row button,.back-row span{font-size:9px}
+.large-search{padding:12px}
+.category-tiles{grid-template-columns:1fr 1fr;gap:9px}
+.category-tiles button{padding:12px;gap:8px}
+.detail-layout{grid-template-columns:1fr;gap:15px;padding-top:14px}
+.detail-image{height:310px}
+.detail-info{padding:0}
+.detail-info h1{font-size:24px}
+.detail-price{font-size:22px}
+.detail-info>p{font-size:11px;margin:12px 0}
+.detail-meta{font-size:9px}
+.cart-layout{grid-template-columns:1fr;gap:14px}
+.form-grid{grid-template-columns:1fr;gap:11px}
+.wide-field{grid-column:auto}
+.checkout-form{padding:14px}
+.seller-apply-form{grid-template-columns:1fr}
+.seller-apply-form button{grid-column:auto}
+.mavo-footer{display:none}
+.mavo-bottom-nav{position:fixed;z-index:50;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);height:66px;padding:5px 5px calc(5px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;background:#fff;border-top:1px solid #f0edf2;box-shadow:0 -5px 20px #4c365508}
+.mavo-bottom-nav button{border:0;background:transparent;color:#a29aa9;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;font-size:8px}
+.mavo-bottom-nav button svg{width:18px;height:18px}
+.mavo-bottom-nav button.active{color:#9654c5}
+.mavo-bottom-nav .nav-add{margin-top:-18px;color:#a35bc2}
+.mavo-bottom-nav .nav-add>span{width:39px;height:39px;border-radius:14px;background:var(--gradient);color:#fff;display:grid;place-items:center}
+.mavo-bottom-nav .nav-add small{font-size:8px;font-weight:700}
+.mavo-toast{bottom:77px}
+.login-screen{width:100%;max-width:430px;min-height:100vh;margin:0 auto;padding:0 16px;background:radial-gradient(circle at 50% 0,#fff0e5,transparent 34%),radial-gradient(circle at 100% 100%,#f4e9ff,transparent 38%),#fff}
+.login-top{height:67px}
+.login-layout{grid-template-columns:1fr;gap:20px;padding:22px 0 30px}
+.login-copy{padding:0;text-align:center}
+.login-kicker{justify-content:center;font-size:7px}
+.login-copy h1{font-size:39px;letter-spacing:-1.5px;margin:14px 0 10px}
+.login-copy>p{font-size:10px;line-height:1.7;margin:auto}
+.login-points{justify-content:center;gap:10px;margin-top:14px}
+.login-points span{font-size:8px}
+.login-card{justify-self:center;padding:23px 19px;border-radius:17px;max-width:420px}
+.login-card-logo{margin-bottom:11px}
+.login-card-logo .mavo-mark{width:43px;height:43px;font-size:25px}
+.login-card h2{font-size:19px}
+.login-sub{font-size:9px;margin-bottom:17px}
+.google-button{height:47px;font-size:10px}
+.login-divider{margin:18px 0}
+.login-trust{font-size:8px}
+.terms-note{font-size:7px}
+.login-footer{font-size:7px;padding:12px 0 18px}
