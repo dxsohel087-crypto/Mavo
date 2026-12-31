@@ -37,6 +37,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -47,7 +49,7 @@ private val Blue = Color(0xFF9250C8)
 private val Panel = Color(0xFFFFFFFF)
 private val Muted = Color(0xFF8E8799)
 
-data class DemoProduct(val id: String, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String)
+data class DemoProduct(val id: String, val en: String, val bn: String, val price: Int, val emoji: String, val seller: String, val category: String, val categoryBn: String, val detail: String, val imageUrl: String = "")
 private val demoProducts = listOf(
     DemoProduct("demo-1","Handmade jute bag","হাতে তৈরি পাটের ব্যাগ",650,"👜","Rangpur Crafts","Fashion","ফ্যাশন","দেশীয় পাট দিয়ে তৈরি একটি ব্যবহারযোগ্য ব্যাগ।"),
     DemoProduct("demo-2","Cotton panjabi","সুতি পাঞ্জাবি",1250,"👔","Deshi Wear","Fashion","ফ্যাশন","আরামদায়ক সুতি কাপড়ের পাঞ্জাবি।"),
@@ -263,7 +265,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         val p = opened!!
                         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextButton(onClick = { opened = null }) { Text(if (bn) "← ফিরে যান" else "← Back") }
-                            Box(Modifier.fillMaxWidth().height(170.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 76.sp) }
+                            Box(Modifier.fillMaxWidth().height(230.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) { if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = p.en, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Text(p.emoji, fontSize = 76.sp) }
                             Text(if (bn) p.bn else p.en, color = Color(0xFF29243A), fontSize = 23.sp, fontWeight = FontWeight.Bold)
                             Text("৳" + p.price, color = Color(0xFF9250C8), fontSize = 21.sp, fontWeight = FontWeight.Bold)
                             Text(if (bn) p.detail else "Demo product description.", color = Muted)
@@ -322,9 +324,9 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                     ) {
                                         Column {
                                             Box(
-                                                Modifier.fillMaxWidth().height(132.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                                                Modifier.fillMaxWidth().height(155.dp).background(Color(0xFFFFF1E8), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
                                                 contentAlignment = Alignment.Center
-                                            ) { Text(p.emoji, fontSize = 48.sp) }
+                                            ) { if (p.imageUrl.isNotBlank()) AsyncImage(model = p.imageUrl, contentDescription = p.en, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Text(p.emoji, fontSize = 48.sp) }
                                             Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                 Text(if (bn) p.categoryBn else p.category, color = Color(0xFF9250C8), fontSize = 10.sp)
                                                 Text(if (bn) p.bn else p.en, color = Color(0xFF29243A), fontWeight = FontWeight.SemiBold, maxLines = 2)
@@ -833,7 +835,7 @@ private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispa
     val base = BuildConfig.SUPABASE_URL.trimEnd('/')
     val key = BuildConfig.SUPABASE_ANON_KEY
     if (base.isBlank() || key.isBlank()) return@withContext emptyList()
-    val endpoint = URL("$base/rest/v1/products?select=id,name,description,selling_price_bdt,stores(name),categories(name_en,name_bn)&status=eq.active&order=created_at.desc&limit=100")
+    val endpoint = URL("$base/rest/v1/products?select=id,name,description,selling_price_bdt,stores(name),categories(name_en,name_bn),product_media(media_url,media_kind,sort_order)&status=eq.active&order=created_at.desc&limit=100")
     val connection = (endpoint.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -854,6 +856,11 @@ private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispa
                 val catEn = category?.optString("name_en").orEmpty().ifBlank { "Other" }
                 val catBn = category?.optString("name_bn").orEmpty().ifBlank { "অন্যান্য" }
                 val price = item.optDouble("selling_price_bdt", 0.0).toInt()
+                val media = item.optJSONArray("product_media")
+                val imageUrl = (0 until (media?.length() ?: 0)).mapNotNull { index -> media?.optJSONObject(index) }
+                    .sortedBy { it.optInt("sort_order", 0) }
+                    .firstOrNull { it.optString("media_kind") == "photo" }
+                    ?.optString("media_url").orEmpty()
                 if (price > 0) add(DemoProduct(
                     id = item.getString("id"),
                     en = item.optString("name", "MAVO product"),
@@ -861,7 +868,7 @@ private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispa
                     price = price,
                     emoji = when { catEn.contains("fashion", true) || catBn.contains("পোশাক") -> "👕"; catEn.contains("food", true) || catBn.contains("খাবার") -> "🥬"; catEn.contains("elect", true) || catBn.contains("ইলেক") -> "📱"; catEn.contains("home", true) || catBn.contains("ঘর") -> "🏠"; else -> "🛍️" },
                     seller = store?.optString("name").orEmpty().ifBlank { "MAVO Seller" },
-                    category = catEn, categoryBn = catBn, detail = item.optString("description", "")
+                    category = catEn, categoryBn = catBn, detail = item.optString("description", ""), imageUrl = imageUrl
                 ))
             }
         }
