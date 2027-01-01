@@ -383,99 +383,106 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         }
                     }
                     tab == "Home" || tab == "Explore" || tab == "Wishlist" -> {
-                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                            Text(when(tab) { "Wishlist" -> if (bn) "পছন্দের পণ্য" else "Wishlist"; "Explore" -> if (bn) "পণ্য খুঁজুন" else "Explore products"; else -> if (bn) "দেশের পণ্য, দেশের মানুষের জন্য।" else "Local finds. Made for you." }, color = Color(0xFF29243A), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 10.dp))
-                            if (tab == "Home") {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                                    shape = RoundedCornerShape(24.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+                            if (tab == "Wishlist") {
+                                Text(if (bn) "পছন্দের পণ্য" else "Wishlist", color = Color(0xFF29243A), fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
+                            } else {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(top = 15.dp, bottom = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Box(
-                                        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF51266F), Color(0xFF8D3E8C), Color(0xFFE77B55)))).padding(horizontal = 19.dp, vertical = 18.dp)
-                                    ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(if (bn) "MAVO মার্কেটপ্লেসে স্বাগতম" else "WELCOME TO MAVO MARKETPLACE", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                            Text(if (bn) "পছন্দের পণ্য\nখুঁজে নিন সহজেই।" else "Discover something\nwonderful today.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 29.sp)
-                                            Text(if (bn) "কিনুন, বিক্রি করুন—সব এক জায়গায়।" else "Buy and sell, all in one place.", color = Color.White.copy(alpha = 0.88f), fontSize = 12.sp)
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                TextButton(onClick = { tab = "Explore" }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF51266F)), modifier = Modifier.background(Color.White, RoundedCornerShape(12.dp))) {
-                                                    Text(if (bn) "পণ্য দেখুন  →" else "Explore products  →", fontWeight = FontWeight.Bold)
-                                                }
-                                            }
+                                    Column {
+                                        Text(if (bn) "আপনার জন্য" else "For you", color = Color(0xFF29243A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text(if (bn) "নতুন পণ্য ও দারুণ সব আবিষ্কার" else "Fresh finds and things to discover", color = Muted, fontSize = 12.sp)
+                                    }
+                                    if (tab == "Explore") {
+                                        TextButton(onClick = { query = "" }) {
+                                            Text(if (bn) "সব দেখুন" else "Clear", color = Color(0xFF8B4AB5), fontWeight = FontWeight.SemiBold)
                                         }
-                                        Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White.copy(alpha = 0.13f), modifier = Modifier.size(105.dp).align(Alignment.BottomEnd))
                                     }
                                 }
                             }
-                            if (tab != "Wishlist") {
-                                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = { Text(if (bn) "পণ্য বা দোকান খুঁজুন" else "Search products or stores") }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(14.dp))
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    listOf("All","Fashion","Home","Electronics","Food").forEach { c ->
-                                        FilterChip(
-                                            selected = category == c,
-                                            onClick = { category = c },
-                                            label = { Text(if (bn) mapOf("All" to "সব","Fashion" to "ফ্যাশন","Home" to "ঘর","Electronics" to "ইলেকট্রনিক্স","Food" to "খাবার").getValue(c) else c) },
-                                            shape = RoundedCornerShape(12.dp),
-                                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF8B4AB5), selectedLabelColor = Color.White, containerColor = Color.White, labelColor = Color(0xFF655B6B))
-                                        )
+                            Text(
+                                (if (catalogLoading) (if (bn) "পণ্য লোড হচ্ছে…" else "Loading ideas…") else catalogMessage),
+                                color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 9.dp)
+                            )
+                            if (filtered.isEmpty()) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.Default.SearchOff, contentDescription = null, tint = Muted, modifier = Modifier.size(34.dp))
+                                        Text(if (bn) "এখনো কোনো পণ্য পাওয়া যায়নি" else "Nothing to show yet", color = Muted)
                                     }
                                 }
-                            }
-                            Text((if (catalogLoading) (if (bn) "পণ্য লোড হচ্ছে…" else "Loading products…") else catalogMessage) + " • " + (if (bn) "বিস্তারিত দেখতে চাপ দিন" else "tap to view details"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
-                            if (filtered.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (bn) "কোনো পণ্য পাওয়া যায়নি" else "No products found", color = Muted) }
-                            else {
+                            } else {
                                 val leftItems = filtered.filterIndexed { index, _ -> index % 2 == 0 }
                                 val rightItems = filtered.filterIndexed { index, _ -> index % 2 == 1 }
                                 Row(
                                     Modifier.weight(1f).fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                                 ) {
                                     @Composable
                                     fun FeedColumn(itemsForColumn: List<DemoProduct>, columnOffset: Int) {
                                         LazyColumn(
                                             modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                                            contentPadding = PaddingValues(bottom = 22.dp)
+                                            verticalArrangement = Arrangement.spacedBy(15.dp),
+                                            contentPadding = PaddingValues(bottom = 24.dp, top = 2.dp)
                                         ) {
                                             items(itemsForColumn, key = { it.id }) { p ->
                                                 val originalIndex = filtered.indexOfFirst { it.id == p.id }
-                                                val mediaHeight = when ((originalIndex + columnOffset) % 4) {
-                                                    0 -> 205.dp
-                                                    1 -> 154.dp
-                                                    2 -> 185.dp
-                                                    else -> 230.dp
+                                                val mediaHeight = when ((originalIndex + columnOffset) % 5) {
+                                                    0 -> 228.dp
+                                                    1 -> 166.dp
+                                                    2 -> 198.dp
+                                                    3 -> 245.dp
+                                                    else -> 182.dp
                                                 }
-                                                Card(
-                                                    Modifier.fillMaxWidth().clickable { opened = p },
-                                                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                                                    shape = RoundedCornerShape(18.dp),
-                                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                                Column(
+                                                    Modifier.fillMaxWidth().clickable { opened = p }
                                                 ) {
-                                                    Column {
-                                                        Box(
-                                                            Modifier.fillMaxWidth().height(mediaHeight).background(Color(0xFFF5ECF7)),
-                                                            contentAlignment = Alignment.Center
+                                                    Box(
+                                                        Modifier.fillMaxWidth().height(mediaHeight)
+                                                            .background(Color(0xFFF1EAF5), RoundedCornerShape(17.dp))
+                                                    ) {
+                                                        if (p.imageUrl.isNotBlank()) {
+                                                            AsyncImage(
+                                                                model = p.imageUrl,
+                                                                contentDescription = p.en,
+                                                                modifier = Modifier.fillMaxSize(),
+                                                                contentScale = ContentScale.Crop
+                                                            )
+                                                        } else {
+                                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                                Text(p.emoji, fontSize = 55.sp)
+                                                            }
+                                                        }
+                                                        IconButton(
+                                                            onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id },
+                                                            modifier = Modifier.align(Alignment.TopEnd).padding(5.dp)
+                                                                .size(34.dp).background(Color.White.copy(alpha = 0.94f), RoundedCornerShape(50))
                                                         ) {
-                                                            if (p.imageUrl.isNotBlank()) {
-                                                                AsyncImage(model = p.imageUrl, contentDescription = p.en, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                                            } else {
-                                                                Text(p.emoji, fontSize = 48.sp)
-                                                            }
-                                                            Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.48f), RoundedCornerShape(20.dp)).padding(horizontal = 9.dp, vertical = 5.dp)) {
-                                                                Text(if (bn) "দেখুন" else "VIEW", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                                            }
+                                                            Icon(
+                                                                if (saved.contains(p.id)) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                                                contentDescription = if (bn) "পছন্দে রাখুন" else "Save",
+                                                                tint = if (saved.contains(p.id)) Color(0xFFE85D86) else Color(0xFF51465B),
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
                                                         }
-                                                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                            Text(if (bn) p.bn else p.en, color = Color(0xFF29243A), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2)
-                                                            Text("৳" + p.price, color = Color(0xFF8B4AB5), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                                Text(p.seller, color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                                                IconButton(onClick = { saved = if (saved.contains(p.id)) saved - p.id else saved + p.id }, modifier = Modifier.size(27.dp)) {
-                                                                    Icon(if (saved.contains(p.id)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, tint = if (saved.contains(p.id)) Color(0xFFEC6591) else Muted, modifier = Modifier.size(16.dp))
-                                                                }
-                                                            }
-                                                        }
+                                                    }
+                                                    Column(
+                                                        Modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, top = 7.dp, bottom = 2.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Text(
+                                                            if (bn) p.bn else p.en,
+                                                            color = Color(0xFF29243A),
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            fontSize = 13.sp,
+                                                            maxLines = 2,
+                                                            lineHeight = 17.sp
+                                                        )
+                                                        Text("৳" + p.price, color = Color(0xFF8B4AB5), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                                                        Text(p.seller, color = Muted, fontSize = 10.sp, maxLines = 1)
                                                     }
                                                 }
                                             }
