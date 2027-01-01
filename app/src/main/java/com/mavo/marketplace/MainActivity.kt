@@ -1103,15 +1103,6 @@ private suspend fun fetchActiveProducts(): List<DemoProduct> = withContext(Dispa
     } finally { connection.disconnect() }
 }
 @Composable
-private fun InfoPanel(title: String, message: String, bangla: Boolean) {
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, color = Color(0xFF29243A), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(message, color = Muted, fontSize = 14.sp)
-    }
-}
-
-
-@Composable
 private fun SellerDropdown(
     label: String,
     selected: String,
