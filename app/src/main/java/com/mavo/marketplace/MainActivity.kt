@@ -454,7 +454,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                 LazyColumn(Modifier.weight(1f)) {
                                     items(cart.keys.toList()) { id ->
                                         val p = catalog.first { it.id == id }
-                                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(p.emoji, fontSize = 28.sp)
                                             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) { Text(if (bn) p.bn else p.en, color = Color(0xFF29243A)); Text("৳" + p.price + " × " + cart[id], color = Muted) }
                                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -520,8 +520,15 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         }
                     }
                     tab == "Sell" -> {
-                        Column(Modifier.fillMaxSize().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(if (bn) "MAVO-তে বিক্রি শুরু করুন" else "Start selling on MAVO", color = Color(0xFF29243A), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.fillMaxSize().background(Color(0xFFF7F4F8)).padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF51266F), Color(0xFF8D3E8C)))).padding(18.dp)) {
+                                    Text(if (bn) "MAVO SELLER" else "MAVO SELLER", color = Color.White.copy(alpha = 0.75f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text(if (bn) "আপনার ব্যবসা শুরু হোক MAVO-তে" else "Grow your business with MAVO", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (bn) "দোকানের তথ্য দিন, আবেদন জমা দিন এবং পণ্য প্রকাশ করুন।" else "Add your store details, submit an application and publish products.", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp)
+                                }
+                            }
+                            Text(if (bn) "বিক্রেতা হওয়ার আবেদন" else "Seller application", color = Color(0xFF29243A), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                             Text(if (bn) "বিক্রেতা হওয়ার আবেদন" else "Seller application", color = Muted)
                             OutlinedTextField(storeName, { storeName = it; sellerReviewed = false }, label = { Text(if (bn) "দোকানের নাম" else "Store name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(phone, { phone = it; sellerReviewed = false }, label = { Text(if (bn) "মোবাইল নম্বর (01XXXXXXXXX)" else "Mobile number (01XXXXXXXXX)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(), singleLine = true)
