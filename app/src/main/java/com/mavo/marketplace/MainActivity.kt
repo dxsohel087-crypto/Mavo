@@ -37,6 +37,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
@@ -126,6 +127,11 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
     var authLoading by remember { mutableStateOf(false) }
     var loadOrders by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf("") }
+    var splashFinished by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1400)
+        splashFinished = true
+    }
     var ordersText by remember { mutableStateOf("") }
     var recipientName by remember { mutableStateOf("") }
     var deliveryPhone by remember { mutableStateOf("") }
@@ -242,7 +248,49 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
         (category == "All" || p.category == category) &&
         (tab != "Wishlist" || saved.contains(p.id))
     }
+    LaunchedEffect(authLoading) {
+        if (authLoading) {
+            runCatching { authenticateEmail(authEmail.trim(), authPassword, authSignupMode) }
+                .onSuccess { session ->
+                    val token = session.optString("access_token")
+                    if (token.isNotBlank()) {
+                        accessToken = token
+                        signedInEmail = session.optJSONObject("user")?.optString("email").orEmpty().ifBlank { authEmail.trim() }
+                        authPassword = ""
+                        authError = ""
+                        notice = if (bn) "লগইন সফল হয়েছে।" else "Signed in successfully."
+                    } else {
+                        authError = if (bn) "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে লগইন করুন।" else "Account created. Verify your email, then sign in."
+                    }
+                }
+                .onFailure { authError = it.message ?: "Authentication failed." }
+            authLoading = false
+        }
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFFE98545), secondary = Color(0xFF9250C8), background = Navy, surface = Panel, onBackground = Color(0xFF29243A), onSurface = Color(0xFF29243A))) {
+        if (accessToken.isBlank()) {
+            if (!splashFinished) MavoSplashScreen(bn = bn)
+            else MavoAuthScreen(
+                bn = bn,
+                email = authEmail,
+                onEmailChange = { authEmail = it },
+                password = authPassword,
+                onPasswordChange = { authPassword = it },
+                busy = authLoading,
+                error = authError,
+                onGoogleClick = {
+                    authError = ""
+                    runCatching { launchGoogleOAuth(context, prefs) }
+                        .onFailure { authError = it.message ?: "Could not start Google sign-in." }
+                },
+                onEmailLogin = { signup ->
+                    authSignupMode = signup
+                    authError = ""
+                    authLoading = true
+                },
+                onLanguageChange = { bn = !bn }
+            )
+        } else {
         Scaffold(containerColor = Navy, bottomBar = {
             NavigationBar(containerColor = Color(0xFFFFFFFF)) {
                 listOf("Home","Explore","Sell","Inbox","Profile").forEach { name ->
@@ -637,25 +685,6 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                     Button(enabled = !authLoading && authEmail.contains("@") && authPassword.length >= 6, onClick = { authSignupMode = false; authLoading = true; authError = "" }, modifier = Modifier.weight(1f)) { Text(if (bn) "লগইন" else "Sign in") }
                                     OutlinedButton(enabled = !authLoading && authEmail.contains("@") && authPassword.length >= 6, onClick = { authSignupMode = true; authLoading = true; authError = "" }, modifier = Modifier.weight(1f)) { Text(if (bn) "নতুন অ্যাকাউন্ট" else "Sign up") }
                                 }
-                                LaunchedEffect(authLoading) {
-                                    if (authLoading) {
-                                        runCatching { authenticateEmail(authEmail.trim(), authPassword, authSignupMode) }
-                                            .onSuccess { session ->
-                                                val token = session.optString("access_token")
-                                                if (token.isNotBlank()) {
-                                                    accessToken = token
-                                                    signedInEmail = session.optJSONObject("user")?.optString("email").orEmpty().ifBlank { authEmail.trim() }
-                                                    authPassword = ""
-                                                    authError = ""
-                                                    notice = if (bn) "লগইন সফল হয়েছে।" else "Signed in successfully."
-                                                } else {
-                                                    authError = if (bn) "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে লগইন করুন।" else "Account created. Verify your email, then sign in."
-                                                }
-                                            }
-                                            .onFailure { authError = it.message ?: "Authentication failed." }
-                                        authLoading = false
-                                    }
-                                }
                                 if (authLoading) CircularProgressIndicator(color = Blue)
                                 OutlinedButton(
                                     enabled = !authLoading,
@@ -704,10 +733,148 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                 if (notice.isNotBlank()) Text(notice, color = Color(0xFF9ED0FF), fontSize = 12.sp, modifier = Modifier.padding(10.dp))
             }
         }
+        }
     }
 }
 
 
+
+@Composable
+private fun MavoSplashScreen(bn: Boolean) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(Color(0xFF24143F), Color(0xFF50266F), Color(0xFF9A3F83)))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Box(
+                Modifier.size(104.dp).background(Color.White.copy(alpha = 0.13f), RoundedCornerShape(30.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White, modifier = Modifier.size(58.dp))
+            }
+            Text("MAVO", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+            Text(if (bn) "সবার জন্য বাজার" else "A MARKETPLACE FOR EVERYONE", color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(14.dp))
+            CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(27.dp))
+        }
+        Text("MADE FOR BANGLADESH", color = Color.White.copy(alpha = 0.62f), fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp))
+    }
+}
+
+@Composable
+private fun MavoAuthScreen(
+    bn: Boolean,
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    busy: Boolean,
+    error: String,
+    onGoogleClick: () -> Unit,
+    onEmailLogin: (Boolean) -> Unit,
+    onLanguageChange: () -> Unit
+) {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFFF8F4FC), Color(0xFFF4F1F8), Color(0xFFFFF8F3)))
+        )
+    ) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onLanguageChange) {
+                    Text(if (bn) "English" else "বাংলা", color = Color(0xFF7541A1), fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Box(
+                Modifier.size(88.dp).background(
+                    Brush.linearGradient(listOf(Color(0xFFF18B48), Color(0xFFB044A0), Color(0xFF7545B7))),
+                    RoundedCornerShape(27.dp)
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("MAVO", color = Color(0xFF30223D), fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+            Text(if (bn) "সবার জন্য বাজার" else "A MARKETPLACE FOR EVERYONE", color = Color(0xFF8B5AA8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(34.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (bn) "স্বাগতম!" else "Welcome!", color = Color(0xFF29243A), fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (bn) "কেনাকাটা ও বিক্রি শুরু করতে আপনার অ্যাকাউন্টে লগইন করুন।"
+                    else "Sign in to your account to start shopping and selling.",
+                    color = Color(0xFF827889), fontSize = 14.sp, lineHeight = 21.sp
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Button(
+                        onClick = onGoogleClick,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF29243A))
+                    ) {
+                        Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White)
+                        Spacer(Modifier.width(10.dp))
+                        Text(if (bn) "Google দিয়ে লগইন করুন" else "Continue with Google", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        HorizontalDivider(Modifier.weight(1f), color = Color(0xFFE9E3ED))
+                        Text(if (bn) "  অথবা ইমেইল দিয়ে  " else "  OR USE EMAIL  ", color = Color(0xFF9A90A2), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        HorizontalDivider(Modifier.weight(1f), color = Color(0xFFE9E3ED))
+                    }
+                    OutlinedTextField(
+                        value = email, onValueChange = onEmailChange, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text(if (bn) "ইমেইল" else "Email address") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    OutlinedTextField(
+                        value = password, onValueChange = onPasswordChange, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text(if (bn) "পাসওয়ার্ড" else "Password") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Button(
+                        onClick = { onEmailLogin(false) },
+                        enabled = !busy && email.contains("@") && password.length >= 6,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9250C8))
+                    ) {
+                        if (busy) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(19.dp))
+                        else Text(if (bn) "লগইন করুন" else "Sign in", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(
+                        onClick = { onEmailLogin(true) },
+                        enabled = !busy && email.contains("@") && password.length >= 6,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (bn) "নতুন অ্যাকাউন্ট তৈরি করুন" else "Create a new account", color = Color(0xFF7541A1))
+                    }
+                    if (busy) Text(if (bn) "লগইন হচ্ছে…" else "Signing in…", color = Color(0xFF7541A1), fontSize = 12.sp)
+                    if (error.isNotBlank()) Text(error, color = Color(0xFFD65B54), fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            Text(if (bn) "নিরাপদ কেনাকাটা • সহজ বিক্রি • MAVO" else "Secure shopping • Simple selling • MAVO", color = Color(0xFF9A90A2), fontSize = 11.sp)
+        }
+    }
+}
 
 private suspend fun submitSellerApplication(token: String, details: JSONObject) {
     val user = JSONObject(supabaseRequest("GET", "auth/v1/user", null, token))
