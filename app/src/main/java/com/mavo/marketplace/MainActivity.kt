@@ -386,20 +386,13 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                             if (tab == "Wishlist") {
                                 Text(if (bn) "পছন্দের পণ্য" else "Wishlist", color = Color(0xFF29243A), fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
-                            } else {
+                            } else if (tab == "Explore") {
                                 Row(
-                                    Modifier.fillMaxWidth().padding(top = 15.dp, bottom = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.End
                                 ) {
-                                    Column {
-                                        Text(if (bn) "আপনার জন্য" else "For you", color = Color(0xFF29243A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                                        Text(if (bn) "নতুন পণ্য ও দারুণ সব আবিষ্কার" else "Fresh finds and things to discover", color = Muted, fontSize = 12.sp)
-                                    }
-                                    if (tab == "Explore") {
-                                        TextButton(onClick = { query = "" }) {
-                                            Text(if (bn) "সব দেখুন" else "Clear", color = Color(0xFF8B4AB5), fontWeight = FontWeight.SemiBold)
-                                        }
+                                    TextButton(onClick = { query = "" }) {
+                                        Text(if (bn) "সব দেখুন" else "Clear", color = Color(0xFF8B4AB5), fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
