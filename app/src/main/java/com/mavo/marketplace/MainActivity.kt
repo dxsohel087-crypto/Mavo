@@ -130,7 +130,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
     var authError by remember { mutableStateOf("") }
     var splashFinished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1400)
+        kotlinx.coroutines.delay(5200)
         splashFinished = true
     }
     var ordersText by remember { mutableStateOf("") }
@@ -844,24 +844,83 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
 @Composable
 private fun MavoSplashScreen(bn: Boolean) {
     Box(
-        Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF24143F), Color(0xFF50266F), Color(0xFF9A3F83)))
-        ),
-        contentAlignment = Alignment.Center
+        Modifier.fillMaxSize().background(Color.White)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
             Box(
-                Modifier.size(104.dp).background(Color.White.copy(alpha = 0.13f), RoundedCornerShape(30.dp)),
+                Modifier.size(68.dp).background(
+                    Brush.linearGradient(listOf(Color(0xFFF18B48), Color(0xFFB044A0), Color(0xFF7545B7))),
+                    RoundedCornerShape(21.dp)
+                ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White, modifier = Modifier.size(58.dp))
+                Icon(Icons.Default.ShoppingBag, contentDescription = null, tint = Color.White, modifier = Modifier.size(38.dp))
             }
-            Text("MAVO", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-            Text(if (bn) "সবার জন্য বাজার" else "A MARKETPLACE FOR EVERYONE", color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(14.dp))
-            CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(27.dp))
+            Spacer(Modifier.height(9.dp))
+            Text("MAVO", color = Color(0xFF29243A), fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+            Text(
+                if (bn) "সবার জন্য বাজার" else "A MARKETPLACE FOR EVERYONE",
+                color = Color(0xFF9250C8), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp
+            )
+            Spacer(Modifier.height(17.dp))
+            Text(
+                if (bn) "কেনাকাটা ও বিক্রির নতুন অভিজ্ঞতা" else "A new way to shop and sell",
+                color = Color(0xFF29243A), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                if (bn) "এক অ্যাপেই পণ্য খুঁজুন, কিনুন এবং নিজের পণ্য বিক্রি করুন।"
+                else "Discover products, shop, and sell your own items — all in one app.",
+                color = Color(0xFF777181), fontSize = 12.sp, lineHeight = 18.sp,
+                modifier = Modifier.padding(top = 5.dp, bottom = 15.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8F3)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Text(
+                        if (bn) "MAVO-তে যা যা পাবেন" else "WHAT YOU CAN DO WITH MAVO",
+                        color = Color(0xFF7545A0), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    @Composable
+                    fun Feature(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Box(
+                                Modifier.size(39.dp).background(Color.White, RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(icon, contentDescription = null, tint = Color(0xFF9250C8), modifier = Modifier.size(21.dp))
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(title, color = Color(0xFF29243A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(detail, color = Color(0xFF777181), fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                    Feature(Icons.Default.Search, if (bn) "সহজে পণ্য খুঁজুন" else "Discover products", if (bn) "বিভিন্ন ধরনের পণ্য এক জায়গায় দেখুন।" else "Explore different products in one place.")
+                    Feature(Icons.Default.ShoppingBag, if (bn) "অনলাইনে কেনাকাটা" else "Shop with ease", if (bn) "পণ্যের বিস্তারিত দেখে কার্টে যোগ করুন ও অর্ডার করুন।" else "View details, add items to cart, and place orders.")
+                    Feature(Icons.Default.Storefront, if (bn) "নিজের পণ্য বিক্রি" else "Sell your products", if (bn) "বিক্রেতা হওয়ার আবেদন করে নিজের পণ্য প্রকাশ করুন।" else "Apply to become a seller and list your products.")
+                    Feature(Icons.Default.FavoriteBorder, if (bn) "পছন্দের তালিকা" else "Your wishlist", if (bn) "ভালো লাগা পণ্য সংরক্ষণ করে রাখুন।" else "Save products you like for later.")
+                    Feature(Icons.Default.Mail, if (bn) "ইনবক্স ও চ্যাট" else "Inbox and chat", if (bn) "বিক্রেতার সঙ্গে সরাসরি যোগাযোগ করুন।" else "Contact sellers directly through chat.")
+                    Feature(Icons.Default.Person, if (bn) "নিজস্ব প্রোফাইল" else "Personal profile", if (bn) "অ্যাকাউন্ট ও বিক্রির তথ্য এক জায়গায় রাখুন।" else "Keep your account and seller information together.")
+                }
+            }
+            Spacer(Modifier.height(15.dp))
+            Text(
+                if (bn) "সহজ • সুন্দর • সবার জন্য" else "Simple • Beautiful • For everyone",
+                color = Color(0xFF9250C8), fontSize = 12.sp, fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(18.dp))
+            CircularProgressIndicator(color = Color(0xFF9250C8), strokeWidth = 3.dp, modifier = Modifier.size(25.dp))
+            Text(if (bn) "MAVO প্রস্তুত হচ্ছে…" else "Getting MAVO ready…", color = Color(0xFF8E8799), fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
         }
-        Text("MADE FOR BANGLADESH", color = Color.White.copy(alpha = 0.62f), fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp))
     }
 }
 
