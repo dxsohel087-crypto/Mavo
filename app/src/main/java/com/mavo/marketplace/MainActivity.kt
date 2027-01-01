@@ -381,9 +381,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                                     ) {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(if (bn) "MAVO মার্কেটপ্লেসে স্বাগতম" else "WELCOME TO MAVO MARKETPLACE", color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                            Text(if (bn) "পছন্দের পণ্য
-খুঁজে নিন সহজেই।" else "Discover something
-wonderful today.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 29.sp)
+                                            Text(if (bn) "পছন্দের পণ্য\nখুঁজে নিন সহজেই।" else "Discover something\nwonderful today.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 29.sp)
                                             Text(if (bn) "কিনুন, বিক্রি করুন—সব এক জায়গায়।" else "Buy and sell, all in one place.", color = Color.White.copy(alpha = 0.88f), fontSize = 12.sp)
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 TextButton(onClick = { tab = "Explore" }, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF51266F)), modifier = Modifier.background(Color.White, RoundedCornerShape(12.dp))) {
