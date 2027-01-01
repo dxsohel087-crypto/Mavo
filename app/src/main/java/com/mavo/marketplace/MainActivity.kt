@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -299,7 +300,7 @@ private fun MavoApp(oauthCallbackUri: Uri?, onOAuthCallbackHandled: () -> Unit) 
                         selected = tab == name,
                         onClick = { tab = name; opened = null },
                         icon = { Icon(icon, contentDescription = name) },
-                        label = { Text(if (bn) mapOf("Home" to "হোম","Explore" to "খুঁজুন","Sell" to "বিক্রি","Inbox" to "ইনবক্স","Profile" to "প্রোফাইল").getValue(name), fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Normal) },
+                        label = { Text(if (bn) mapOf("Home" to "হোম","Explore" to "খুঁজুন","Sell" to "বিক্রি","Inbox" to "ইনবক্স","Profile" to "প্রোফাইল").getValue(name) else name, fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Normal) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.White, selectedTextColor = Color(0xFF7B3FA1), indicatorColor = Color(0xFF8B4AB5), unselectedIconColor = Color(0xFF8D8795), unselectedTextColor = Color(0xFF8D8795))
                     )
                 }
